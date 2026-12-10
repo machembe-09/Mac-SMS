@@ -164,7 +164,29 @@ class ConversationActivity : AppCompatActivity() {
     }
 
     /** Ukubwa/mtindo wa maandishi na "Enter inatuma" kutoka kwenye Mipangilio. */
+    /** Rangi, mandharinyuma na mtindo kutoka Mapambo. */
+    private fun applyLook() {
+        val p = Look.palette(this)
+        val d = resources.displayMetrics.density
+        Look.styleBars(this)
+        findViewById<View>(R.id.chatRoot).background = Look.background(this, chat = true)
+        findViewById<View>(R.id.inputBar).setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        input.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 24 * d; setColor(p.inputBg)
+        }
+        input.setTextColor(p.inputText)
+        input.setHintTextColor(Look.alpha(p.inputText, 0x90))
+        val send = findViewById<ImageButton>(R.id.sendButton)
+        send.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(p.send)
+        }
+        send.setColorFilter(Look.onColor(p.send))
+        counter.setTextColor(Look.alpha(Look.onColor(p.inputBg).let { if (p.dark) android.graphics.Color.WHITE else it }, 0xB0))
+        adapter.notifyDataSetChanged()
+    }
+
     private fun applyInputSettings() {
+        applyLook()
         Style.apply(input, 15f)
         if (Prefs.enterSends(this)) {
             input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
@@ -271,8 +293,6 @@ class ConversationActivity : AppCompatActivity() {
         override fun onBindViewHolder(h: VH, position: Int) {
             val m = items[position]
             h.body.text = m.body
-            Style.apply(h.body, 15f)
-            Style.apply(h.meta, 11f)
             val status = when (m.type) {
                 Telephony.Sms.MESSAGE_TYPE_OUTBOX, Telephony.Sms.MESSAGE_TYPE_QUEUED -> " · " + getString(R.string.status_sending)
                 Telephony.Sms.MESSAGE_TYPE_FAILED -> " · " + getString(R.string.status_failed)
@@ -286,19 +306,9 @@ class ConversationActivity : AppCompatActivity() {
             val simLabel = if (sims.size >= 2) sims.firstOrNull { it.subId == m.subId }
                 ?.let { " · " + SimHelper.shortLabel(it) } ?: "" else ""
             h.meta.text = timeFmt.format(Date(m.date)) + simLabel + status
-            if (m.isIncoming) {
-                h.row.gravity = Gravity.START
-                h.bubble.setBackgroundResource(R.drawable.bubble_in)
-                h.body.setTextColor(ContextCompat.getColor(this@ConversationActivity, R.color.text_in))
-                h.meta.setTextColor(ContextCompat.getColor(this@ConversationActivity, R.color.meta_in))
-            } else {
-                h.row.gravity = Gravity.END
-                h.bubble.setBackgroundResource(R.drawable.bubble_out)
-                h.body.setTextColor(ContextCompat.getColor(this@ConversationActivity, R.color.text_out))
-                h.meta.setTextColor(ContextCompat.getColor(this@ConversationActivity, R.color.meta_out))
-            }
-            if (m.type == Telephony.Sms.MESSAGE_TYPE_FAILED) {
-                h.meta.setTextColor(ContextCompat.getColor(this@ConversationActivity, R.color.failed))
+            val failed = m.type == Telephony.Sms.MESSAGE_TYPE_FAILED
+            Bind.message(h.row, h.bubble, h.body, h.meta, m.isIncoming, failed)
+            if (failed) {
                 h.itemView.setOnClickListener {
                     SmsSender.deleteMessage(this@ConversationActivity, m.id)
                     SmsSender.send(this@ConversationActivity, address, m.body, selectedSim?.subId)

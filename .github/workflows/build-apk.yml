@@ -22,6 +22,38 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Pakua mitindo ya maandishi (Google Fonts, leseni OFL)
+        run: |
+          mkdir -p app/src/main/res/font
+          get() {
+            name=$1; shift
+            for p in "$@"; do
+              if curl -sfL --max-time 40 -o "app/src/main/res/font/$name.ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/$p"; then
+                echo "OK   $name"; return 0
+              fi
+            done
+            rm -f "app/src/main/res/font/$name.ttf"; echo "SKIP $name"
+          }
+          get merienda       "merienda/Merienda%5Bwght%5D.ttf" "merienda/Merienda-Regular.ttf"
+          get lato           "lato/Lato-Regular.ttf"
+          get poppins        "poppins/Poppins-Regular.ttf"
+          get montserrat     "montserrat/Montserrat%5Bwght%5D.ttf" "montserrat/Montserrat-Regular.ttf"
+          get nunito         "nunito/Nunito%5Bwght%5D.ttf" "nunito/Nunito-Regular.ttf"
+          get lexend         "lexend/Lexend%5Bwght%5D.ttf"
+          get manrope        "manrope/Manrope%5Bwght%5D.ttf"
+          get rubik          "rubik/Rubik%5Bwght%5D.ttf"
+          get josefin_sans   "josefinsans/JosefinSans%5Bwght%5D.ttf"
+          get comfortaa      "comfortaa/Comfortaa%5Bwght%5D.ttf"
+          get oxanium        "oxanium/Oxanium%5Bwght%5D.ttf"
+          get mali           "mali/Mali-Regular.ttf"
+          get cinzel         "cinzel/Cinzel%5Bwght%5D.ttf"
+          get lobster        "lobster/Lobster-Regular.ttf"
+          get pacifico       "pacifico/Pacifico-Regular.ttf"
+          get satisfy        "satisfy/Satisfy-Regular.ttf"
+          get dancing_script "dancingscript/DancingScript%5Bwght%5D.ttf"
+          get caveat         "caveat/Caveat%5Bwght%5D.ttf"
+          ls -la app/src/main/res/font
+
       - name: Weka ufunguo wa kusaini
         id: key
         env:

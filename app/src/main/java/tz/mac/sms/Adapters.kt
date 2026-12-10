@@ -25,6 +25,56 @@ class RowVH(v: View) : RecyclerView.ViewHolder(v) {
     val badge: TextView = v.findViewById(R.id.unreadBadge)
 }
 
+/** Hupaka rangi, mtindo wa maandishi na duara la jina kwenye mstari mmoja wa orodha. */
+object Bind {
+    fun thread(h: RowVH, name: CharSequence, snippet: CharSequence, date: Long, unread: Int) {
+        val c = h.itemView.context
+        val p = Look.palette(c)
+        val bold = unread > 0
+        h.name.text = name
+        h.snippet.text = snippet
+        h.date.text = relative(date)
+        Style.apply(h.name, 16f, bold)
+        Style.apply(h.snippet, 14f, bold)
+        Style.apply(h.date, 12f)
+        Style.apply(h.avatar, 18f, true)
+        h.name.setTextColor(p.name)
+        h.snippet.setTextColor(p.summary)
+        h.date.setTextColor(p.time)
+
+        val style = Look.avatarStyle(c)
+        if (style == AvatarDrawable.HIDDEN) {
+            h.avatar.visibility = View.GONE
+        } else {
+            h.avatar.visibility = View.VISIBLE
+            val ac = Look.avatarColorFor(c, name.toString())
+            h.avatar.text = initial(name.toString())
+            h.avatar.background = AvatarDrawable(style, ac, c.resources.displayMetrics.density)
+            h.avatar.setTextColor(if (style == 2) ac else p.avatarText)
+        }
+        h.badge.visibility = if (bold) View.VISIBLE else View.GONE
+        h.badge.text = unread.toString()
+    }
+
+    /** Kibubujiko kimoja cha ujumbe (kinatumika pia kwenye onyesho la Mapambo). */
+    fun message(row: android.widget.LinearLayout, bubble: View, body: TextView, meta: TextView,
+                incoming: Boolean, failed: Boolean = false) {
+        val c = row.context
+        val p = Look.palette(c)
+        val bg = if (incoming) p.inBg else p.outBg
+        val fg = if (incoming) p.inText else p.outText
+        row.gravity = if (incoming) android.view.Gravity.START else android.view.Gravity.END
+        val style = Look.bubbleStyle(c)
+        bubble.background = BubbleDrawable(style, bg, incoming, c.resources.displayMetrics.density)
+        // Mtindo wa "Mpaka tu" hauna rangi ndani: maandishi yachukue rangi ya mpaka
+        val textColor = if (style == 7) bg else fg
+        body.setTextColor(textColor)
+        meta.setTextColor(if (failed) 0xFFD71920.toInt() else Look.alpha(textColor, 0xB0))
+        Style.apply(body, 15f)
+        Style.apply(meta, 11f)
+    }
+}
+
 /** Orodha ya mazungumzo — inatumika kwenye skrini kuu na kwenye Private. */
 class ThreadAdapter(
     private val onClick: (Conversation) -> Unit,
@@ -37,6 +87,8 @@ class ThreadAdapter(
         notifyDataSetChanged()
     }
 
+    fun itemAt(position: Int): Conversation? = items.getOrNull(position)
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         RowVH(LayoutInflater.from(parent.context).inflate(R.layout.item_thread, parent, false))
 
@@ -44,17 +96,7 @@ class ThreadAdapter(
 
     override fun onBindViewHolder(h: RowVH, position: Int) {
         val t = items[position]
-        h.name.text = t.name
-        h.avatar.text = initial(t.name)
-        h.snippet.text = t.snippet
-        h.date.text = relative(t.date)
-        val bold = t.unread > 0
-        Style.apply(h.name, 16f, bold)
-        Style.apply(h.snippet, 14f, bold)
-        Style.apply(h.date, 12f)
-        Style.apply(h.avatar, 18f, true)
-        h.badge.visibility = if (bold) View.VISIBLE else View.GONE
-        h.badge.text = t.unread.toString()
+        Bind.thread(h, t.name, t.snippet, t.date, t.unread)
         h.itemView.setOnClickListener { onClick(t) }
         h.itemView.setOnLongClickListener { onLongClick(t); true }
     }
@@ -78,16 +120,8 @@ class SearchAdapter(private val onClick: (SearchResult) -> Unit) : RecyclerView.
 
     override fun onBindViewHolder(h: RowVH, position: Int) {
         val r = items[position]
-        h.name.text = highlight(r.name)
-        h.avatar.text = initial(r.name)
+        Bind.thread(h, highlight(r.name), highlight(snippetAround(r.body)), r.date, 0)
         h.snippet.maxLines = 3
-        h.snippet.text = highlight(snippetAround(r.body))
-        Style.apply(h.name, 16f)
-        Style.apply(h.snippet, 14f)
-        Style.apply(h.date, 12f)
-        Style.apply(h.avatar, 18f, true)
-        h.date.text = relative(r.date)
-        h.badge.visibility = View.GONE
         h.itemView.setOnClickListener { onClick(r) }
     }
 

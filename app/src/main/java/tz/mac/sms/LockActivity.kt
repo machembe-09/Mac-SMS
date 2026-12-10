@@ -62,6 +62,7 @@ class LockActivity : AppCompatActivity() {
         setContentView(R.layout.activity_lock)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         setTitle(R.string.private_title)
+        Look.styleBars(this)
 
         titleView = findViewById(R.id.lockTitle)
         subtitleView = findViewById(R.id.lockSubtitle)

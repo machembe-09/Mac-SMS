@@ -2,172 +2,89 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- ================= MAPAMBO ================= -->
+    <PreferenceCategory app:title="@string/cat_customize">
+        <Preference app:key="cz_themes" app:title="@string/cz_themes"
+            app:summary="@string/cz_themes_summary" app:icon="@drawable/ic_set_themes" />
+        <Preference app:key="cz_wallpaper" app:title="@string/cz_wallpaper"
+            app:summary="@string/cz_wallpaper_summary" app:icon="@drawable/ic_set_wallpaper" />
+        <Preference app:key="cz_fonts" app:title="@string/cz_fonts"
+            app:summary="@string/cz_fonts_summary" app:icon="@drawable/ic_set_fonts" />
+        <Preference app:key="cz_colors" app:title="@string/cz_colors"
+            app:summary="@string/cz_colors_summary" app:icon="@drawable/ic_set_colors" />
+        <Preference app:key="cz_bubbles" app:title="@string/cz_bubbles"
+            app:summary="@string/cz_bubbles_summary" app:icon="@drawable/ic_set_bubbles" />
+        <Preference app:key="cz_avatars" app:title="@string/cz_avatars"
+            app:summary="@string/cz_avatars_summary" app:icon="@drawable/ic_set_avatars" />
+        <ListPreference app:key="swipe_left" app:title="@string/pref_swipe_left"
+            app:defaultValue="delete" app:entries="@array/swipe_names" app:entryValues="@array/swipe_values"
+            app:useSimpleSummaryProvider="true" app:icon="@drawable/ic_set_swipe" />
+        <ListPreference app:key="swipe_right" app:title="@string/pref_swipe_right"
+            app:defaultValue="read" app:entries="@array/swipe_names" app:entryValues="@array/swipe_values"
+            app:useSimpleSummaryProvider="true" app:icon="@drawable/ic_set_swipe" />
+    </PreferenceCategory>
+
     <!-- ================= UJUMBE ================= -->
-    <PreferenceCategory app:title="@string/cat_messages" app:iconSpaceReserved="false">
-
-        <Preference
-            app:key="default_app"
-            app:title="@string/pref_default_app"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            app:key="delivery_reports"
-            app:defaultValue="false"
-            app:title="@string/pref_delivery"
-            app:summary="@string/pref_delivery_summary"
-            app:iconSpaceReserved="false" />
-
-        <ListPreference
-            app:key="default_sim_id"
-            app:title="@string/sim_title"
-            app:iconSpaceReserved="false" />
-
-        <EditTextPreference
-            app:key="signature"
-            app:title="@string/pref_signature"
-            app:dialogMessage="@string/pref_signature_dialog"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            app:key="enter_sends"
-            app:defaultValue="false"
-            app:title="@string/pref_enter_sends"
-            app:summary="@string/pref_enter_sends_summary"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            app:key="show_counter"
-            app:defaultValue="true"
-            app:title="@string/pref_counter"
-            app:summary="@string/pref_counter_summary"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <!-- ================= MAANDISHI ================= -->
-    <PreferenceCategory app:title="@string/cat_text" app:iconSpaceReserved="false">
-
-        <SeekBarPreference
-            app:key="text_scale"
-            app:title="@string/pref_text_scale"
-            app:defaultValue="100"
-            app:min="70"
-            android:max="160"
-            app:seekBarIncrement="10"
-            app:showSeekBarValue="false"
-            app:updatesContinuously="true"
-            app:iconSpaceReserved="false" />
-
-        <ListPreference
-            app:key="font_family"
-            app:title="@string/pref_font"
-            app:defaultValue="sans-serif"
-            app:entries="@array/font_names"
-            app:entryValues="@array/font_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <!-- ================= MWONEKANO ================= -->
-    <PreferenceCategory app:title="@string/cat_look" app:iconSpaceReserved="false">
-        <ListPreference
-            app:key="theme_mode"
-            app:title="@string/theme_title"
-            app:defaultValue="-1"
-            app:entries="@array/theme_names"
-            app:entryValues="@array/theme_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:title="@string/cat_messages">
+        <Preference app:key="default_app" app:title="@string/pref_default_app"
+            app:icon="@drawable/ic_set_default" />
+        <SwitchPreferenceCompat app:key="delivery_reports" app:defaultValue="false"
+            app:title="@string/pref_delivery" app:summary="@string/pref_delivery_summary"
+            app:icon="@drawable/ic_set_delivery" />
+        <ListPreference app:key="default_sim_id" app:title="@string/sim_title"
+            app:icon="@drawable/ic_set_sim" />
+        <EditTextPreference app:key="signature" app:title="@string/pref_signature"
+            app:dialogMessage="@string/pref_signature_dialog" app:useSimpleSummaryProvider="true"
+            app:icon="@drawable/ic_set_signature" />
+        <SwitchPreferenceCompat app:key="enter_sends" app:defaultValue="false"
+            app:title="@string/pref_enter_sends" app:summary="@string/pref_enter_sends_summary"
+            app:icon="@drawable/ic_set_enter" />
+        <SwitchPreferenceCompat app:key="show_counter" app:defaultValue="true"
+            app:title="@string/pref_counter" app:summary="@string/pref_counter_summary"
+            app:icon="@drawable/ic_set_counter" />
     </PreferenceCategory>
 
     <!-- ================= ARIFA ================= -->
-    <PreferenceCategory app:title="@string/cat_notifications" app:iconSpaceReserved="false">
-
-        <SwitchPreferenceCompat
-            app:key="notif_enabled"
-            app:defaultValue="true"
-            app:title="@string/pref_notif_on"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            app:key="notif_preview"
-            app:defaultValue="true"
-            app:dependency="notif_enabled"
-            app:title="@string/pref_notif_preview"
-            app:summary="@string/pref_notif_preview_summary"
-            app:iconSpaceReserved="false" />
-
-        <Preference
-            app:key="notif_sound"
-            app:dependency="notif_enabled"
-            app:title="@string/pref_notif_sound"
-            app:summary="@string/pref_notif_sound_summary"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:title="@string/cat_notifications">
+        <SwitchPreferenceCompat app:key="notif_enabled" app:defaultValue="true"
+            app:title="@string/pref_notif_on" app:icon="@drawable/ic_set_notif" />
+        <SwitchPreferenceCompat app:key="notif_preview" app:defaultValue="true"
+            app:dependency="notif_enabled" app:title="@string/pref_notif_preview"
+            app:summary="@string/pref_notif_preview_summary" app:icon="@drawable/ic_set_preview" />
+        <Preference app:key="notif_sound" app:dependency="notif_enabled"
+            app:title="@string/pref_notif_sound" app:summary="@string/pref_notif_sound_summary"
+            app:icon="@drawable/ic_set_sound" />
     </PreferenceCategory>
 
     <!-- ================= PRIVATE ================= -->
-    <PreferenceCategory app:title="@string/cat_private" app:iconSpaceReserved="false">
-
-        <ListPreference
-            app:key="private_icon"
-            app:title="@string/pref_private_icon"
-            app:defaultValue="bell"
-            app:entries="@array/private_icon_names"
-            app:entryValues="@array/private_icon_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-
-        <EditTextPreference
-            app:key="private_title"
-            app:title="@string/pref_private_title"
-            app:defaultValue="New notification"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-
-        <Preference
-            app:key="test_private_notif"
-            app:title="@string/pref_private_test"
-            app:summary="@string/pref_private_test_summary"
-            app:iconSpaceReserved="false" />
-
-        <Preference
-            app:key="private_notif_sound"
-            app:title="@string/pref_private_sound"
-            app:summary="@string/pref_private_sound_summary"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            app:key="private_biometric"
-            app:defaultValue="true"
-            app:title="@string/pref_biometric"
-            app:summary="@string/pref_biometric_summary"
-            app:iconSpaceReserved="false" />
-
-        <ListPreference
-            app:key="private_timeout"
-            app:title="@string/pref_private_timeout"
-            app:defaultValue="120"
-            app:entries="@array/timeout_names"
-            app:entryValues="@array/timeout_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-
-        <Preference
-            app:key="change_password"
-            app:title="@string/change_password"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:title="@string/cat_private">
+        <ListPreference app:key="private_icon" app:title="@string/pref_private_icon"
+            app:defaultValue="bell" app:entries="@array/private_icon_names"
+            app:entryValues="@array/private_icon_values" app:useSimpleSummaryProvider="true"
+            app:icon="@drawable/ic_set_picon" />
+        <EditTextPreference app:key="private_title" app:title="@string/pref_private_title"
+            app:defaultValue="New notification" app:useSimpleSummaryProvider="true"
+            app:icon="@drawable/ic_set_ptitle" />
+        <Preference app:key="test_private_notif" app:title="@string/pref_private_test"
+            app:summary="@string/pref_private_test_summary" app:icon="@drawable/ic_set_ptest" />
+        <Preference app:key="private_notif_sound" app:title="@string/pref_private_sound"
+            app:summary="@string/pref_private_sound_summary" app:icon="@drawable/ic_set_psound" />
+        <SwitchPreferenceCompat app:key="private_biometric" app:defaultValue="true"
+            app:title="@string/pref_biometric" app:summary="@string/pref_biometric_summary"
+            app:icon="@drawable/ic_set_bio" />
+        <ListPreference app:key="private_timeout" app:title="@string/pref_private_timeout"
+            app:defaultValue="120" app:entries="@array/timeout_names"
+            app:entryValues="@array/timeout_values" app:useSimpleSummaryProvider="true"
+            app:icon="@drawable/ic_set_timeout" />
+        <Preference app:key="change_password" app:title="@string/change_password"
+            app:icon="@drawable/ic_set_password" />
     </PreferenceCategory>
 
     <!-- ================= MENGINEYO ================= -->
-    <PreferenceCategory app:title="@string/cat_other" app:iconSpaceReserved="false">
-        <Preference
-            app:key="install"
-            app:title="@string/install_title"
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="version"
-            app:title="@string/pref_version"
-            app:selectable="false"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:title="@string/cat_other">
+        <Preference app:key="install" app:title="@string/install_title"
+            app:icon="@drawable/ic_set_install" />
+        <Preference app:key="version" app:title="@string/pref_version"
+            app:selectable="false" app:icon="@drawable/ic_set_version" />
     </PreferenceCategory>
 </PreferenceScreen>

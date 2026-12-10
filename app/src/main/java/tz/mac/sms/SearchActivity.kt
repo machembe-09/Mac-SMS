@@ -35,6 +35,8 @@ class SearchActivity : AppCompatActivity() {
         setContentView(R.layout.activity_search)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         setTitle(R.string.search)
+        Look.styleBars(this)
+        findViewById<View>(android.R.id.content).background = Look.background(this, chat = false)
 
         input = findViewById(R.id.searchInput)
         emptyText = findViewById(R.id.emptyText)

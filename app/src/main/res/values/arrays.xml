@@ -67,4 +67,17 @@
         <item>300</item>
         <item>600</item>
     </string-array>
+
+    <string-array name="swipe_names">
+        <item>Futa mazungumzo</item>
+        <item>Weka kama imesomwa</item>
+        <item>Hamisha kwenye Private</item>
+        <item>Hakuna</item>
+    </string-array>
+    <string-array name="swipe_values" translatable="false">
+        <item>delete</item>
+        <item>read</item>
+        <item>private</item>
+        <item>none</item>
+    </string-array>
 </resources>

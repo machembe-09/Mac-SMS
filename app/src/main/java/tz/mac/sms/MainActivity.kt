@@ -62,6 +62,7 @@ class MainActivity : AppCompatActivity() {
         defaultBanner = findViewById(R.id.defaultBanner)
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
+        setupSwipe()
 
         findViewById<Button>(R.id.makeDefaultButton).setOnClickListener { requestDefaultApp() }
         findViewById<FloatingActionButton>(R.id.newMessageFab).setOnClickListener { newMessageDialog() }
@@ -73,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         PrivateLock.lock() // ukirudi skrini kuu, Private inajifunga
         updateBanner()
+        applyLook()
         contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
         load()
     }
@@ -91,6 +93,7 @@ class MainActivity : AppCompatActivity() {
     // ---------- Menyu ----------
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
+        Look.tintMenu(this, menu)
         return true
     }
 
@@ -204,6 +207,83 @@ class MainActivity : AppCompatActivity() {
         Prefs.addPrivate(this, address)
         Toast.makeText(this, R.string.moved_to_private, Toast.LENGTH_SHORT).show()
         load()
+    }
+
+    /** Rangi na mandharinyuma kutoka Mapambo. */
+    private fun applyLook() {
+        val p = Look.palette(this)
+        Look.styleBars(this)
+        invalidateOptionsMenu()
+        findViewById<View>(android.R.id.content).background = Look.background(this, chat = false)
+        emptyText.setTextColor(p.summary)
+        findViewById<FloatingActionButton>(R.id.newMessageFab).apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(p.fab)
+            imageTintList = android.content.res.ColorStateList.valueOf(Look.onColor(p.fab))
+        }
+    }
+
+    // ---------- Kutelezesha (swipe) ----------
+    private fun setupSwipe() {
+        val callback = object : androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(
+            0, androidx.recyclerview.widget.ItemTouchHelper.LEFT or androidx.recyclerview.widget.ItemTouchHelper.RIGHT
+        ) {
+            override fun onMove(rv: RecyclerView, vh: RecyclerView.ViewHolder, t: RecyclerView.ViewHolder) = false
+
+            override fun getSwipeDirs(rv: RecyclerView, vh: RecyclerView.ViewHolder): Int {
+                var dirs = 0
+                if (Look.swipeLeft(this@MainActivity) != "none") dirs = dirs or androidx.recyclerview.widget.ItemTouchHelper.LEFT
+                if (Look.swipeRight(this@MainActivity) != "none") dirs = dirs or androidx.recyclerview.widget.ItemTouchHelper.RIGHT
+                return dirs
+            }
+
+            override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {
+                val pos = vh.bindingAdapterPosition
+                val t = adapter.itemAt(pos) ?: return
+                val action = if (direction == androidx.recyclerview.widget.ItemTouchHelper.LEFT)
+                    Look.swipeLeft(this@MainActivity) else Look.swipeRight(this@MainActivity)
+                adapter.notifyItemChanged(pos) // rudisha mstari mahali pake
+                when (action) {
+                    "delete" -> confirmDelete(t)
+                    "read" -> io.execute {
+                        SmsRepository.markRead(this@MainActivity, t.threadId)
+                        Notifier.cancel(this@MainActivity, t.threadId)
+                        main.post { load() }
+                    }
+                    "private" -> moveToPrivate(t.address)
+                }
+            }
+
+            override fun onChildDraw(
+                c: android.graphics.Canvas, rv: RecyclerView, vh: RecyclerView.ViewHolder,
+                dX: Float, dY: Float, actionState: Int, active: Boolean
+            ) {
+                if (dX != 0f) {
+                    val action = if (dX < 0) Look.swipeLeft(this@MainActivity) else Look.swipeRight(this@MainActivity)
+                    val v = vh.itemView
+                    val color = when (action) {
+                        "delete" -> 0xFFD71920.toInt(); "private" -> 0xFF37474F.toInt(); else -> 0xFF123B70.toInt()
+                    }
+                    val paint = android.graphics.Paint().apply { this.color = color }
+                    if (dX > 0) c.drawRect(v.left.toFloat(), v.top.toFloat(), v.left + dX, v.bottom.toFloat(), paint)
+                    else c.drawRect(v.right + dX, v.top.toFloat(), v.right.toFloat(), v.bottom.toFloat(), paint)
+                    val label = when (action) {
+                        "delete" -> getString(R.string.delete); "private" -> getString(R.string.private_title)
+                        else -> getString(R.string.mark_read)
+                    }
+                    val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        this.color = android.graphics.Color.WHITE
+                        textSize = 15 * resources.displayMetrics.scaledDensity
+                        isFakeBoldText = true
+                    }
+                    val y = v.top + v.height / 2f + tp.textSize / 3
+                    val pad = 24 * resources.displayMetrics.density
+                    if (dX > 0) c.drawText(label, v.left + pad, y, tp)
+                    else c.drawText(label, v.right - pad - tp.measureText(label), y, tp)
+                }
+                super.onChildDraw(c, rv, vh, dX, dY, actionState, active)
+            }
+        }
+        androidx.recyclerview.widget.ItemTouchHelper(callback).attachToRecyclerView(list)
     }
 
     private fun confirmDelete(t: Conversation) {

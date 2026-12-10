@@ -59,6 +59,9 @@ class PrivateActivity : AppCompatActivity() {
             return
         }
         PrivateLock.touch()
+        Look.styleBars(this)
+        findViewById<View>(android.R.id.content).background = Look.background(this, chat = false)
+        emptyText.setTextColor(Look.palette(this).summary)
         contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
         load()
     }
@@ -75,6 +78,7 @@ class PrivateActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.private_menu, menu)
+        Look.tintMenu(this, menu)
         return true
     }
 

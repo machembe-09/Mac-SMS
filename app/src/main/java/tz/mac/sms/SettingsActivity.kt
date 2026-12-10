@@ -11,7 +11,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.SeekBarPreference
 
 /** Mipangilio ya SMS: ujumbe, maandishi, mwonekano, arifa, Private na mengineyo. */
 class SettingsActivity : AppCompatActivity() {
@@ -21,6 +20,7 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         setTitle(R.string.settings)
+        Look.styleBars(this)
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
                 .replace(R.id.settingsContainer, SettingsFragment())
@@ -57,17 +57,15 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
 
-            // ---------- Maandishi ----------
-            findPreference<SeekBarPreference>(Prefs.KEY_TEXT_SCALE)?.let { p ->
-                p.summary = getString(R.string.text_scale_summary, p.value)
-                p.setOnPreferenceChangeListener { pref, v ->
-                    pref.summary = getString(R.string.text_scale_summary, v as Int); true
+            // ---------- Mapambo ----------
+            mapOf(
+                "cz_themes" to CustomizeActivity.THEMES, "cz_wallpaper" to CustomizeActivity.WALLPAPER,
+                "cz_fonts" to CustomizeActivity.FONTS, "cz_colors" to CustomizeActivity.COLORS,
+                "cz_bubbles" to CustomizeActivity.BUBBLES, "cz_avatars" to CustomizeActivity.AVATARS
+            ).forEach { (key, mode) ->
+                findPreference<Preference>(key)?.setOnPreferenceClickListener {
+                    CustomizeActivity.open(ctx, mode); true
                 }
-            }
-
-            // ---------- Mwonekano ----------
-            findPreference<ListPreference>(Prefs.KEY_THEME)?.setOnPreferenceChangeListener { _, v ->
-                Prefs.setThemeMode(ctx, (v as String).toInt()); true
             }
 
             // ---------- Arifa ----------
