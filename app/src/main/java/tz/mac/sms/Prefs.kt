@@ -12,7 +12,7 @@ import javax.crypto.spec.PBEKeySpec
 
 /** Mipangilio ya app: mandhari, SIM, namba za Private na nenosiri. */
 object Prefs {
-    private const val FILE = FILE_NAME
+    private const val FILE = "mac_sms_prefs"
     const val FILE_NAME = "mac_sms_prefs"
     // Funguo za skrini ya Mipangilio (res/xml/settings.xml)
     const val KEY_THEME = "theme_mode"                 // "-1" mfumo, "1" mwanga, "2" giza
