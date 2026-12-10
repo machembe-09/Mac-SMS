@@ -83,6 +83,12 @@ class MainActivity : AppCompatActivity() {
         contentResolver.unregisterContentObserver(observer)
     }
 
+    /** Hukagua tena ukirudi kutoka kwenye dirisha la kuchagua app ya msingi. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) updateBanner()
+    }
+
     // ---------- Menyu ----------
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
