@@ -23,7 +23,8 @@ data class Message(
     val body: String,
     val date: Long,
     val type: Int, // 1 = imepokelewa, 2 = imetumwa, 4 = inatumwa, 5 = imeshindikana
-    val subId: Int = -1
+    val subId: Int = -1,
+    val status: Int = Telephony.Sms.STATUS_NONE // ripoti ya kufika: -1 hakuna, 0 imefika, 32 inasubiri, 64 imeshindikana
 ) {
     val isIncoming get() = type == Telephony.Sms.MESSAGE_TYPE_INBOX
 }
@@ -82,13 +83,14 @@ object SmsRepository {
             Telephony.Sms.CONTENT_URI,
             arrayOf(
                 Telephony.Sms._ID, Telephony.Sms.BODY, Telephony.Sms.DATE,
-                Telephony.Sms.TYPE, Telephony.Sms.SUBSCRIPTION_ID
+                Telephony.Sms.TYPE, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.STATUS
             ),
             "${Telephony.Sms.THREAD_ID} = ?", arrayOf(threadId.toString()),
             "${Telephony.Sms.DATE} ASC"
         )?.use { c ->
             while (c.moveToNext()) {
-                list.add(Message(c.getLong(0), c.getString(1) ?: "", c.getLong(2), c.getInt(3), c.getInt(4)))
+                list.add(Message(c.getLong(0), c.getString(1) ?: "", c.getLong(2), c.getInt(3), c.getInt(4),
+                    if (c.isNull(5)) Telephony.Sms.STATUS_NONE else c.getInt(5)))
             }
         }
         return list

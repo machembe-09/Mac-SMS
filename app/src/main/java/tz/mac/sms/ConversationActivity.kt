@@ -158,8 +158,35 @@ class ConversationActivity : AppCompatActivity() {
             finish()
             return
         }
+        applyInputSettings()
         contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
         load()
+    }
+
+    /** Ukubwa/mtindo wa maandishi na "Enter inatuma" kutoka kwenye Mipangilio. */
+    private fun applyInputSettings() {
+        Style.apply(input, 15f)
+        if (Prefs.enterSends(this)) {
+            input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            input.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+            input.setHorizontallyScrolling(false)
+            input.maxLines = 5
+            input.setOnEditorActionListener { _, actionId, event ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
+                    (event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                        event.action == android.view.KeyEvent.ACTION_DOWN)
+                ) { send(); true } else false
+            }
+        } else {
+            input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            input.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_NONE
+            input.maxLines = 5
+            input.setOnEditorActionListener(null)
+        }
+        updateCounter()
     }
 
     override fun onPause() {
@@ -182,8 +209,10 @@ class ConversationActivity : AppCompatActivity() {
     }
 
     private fun send() {
-        val text = input.text.toString()
+        var text = input.text.toString()
         if (text.isBlank() || address.isEmpty()) return
+        val sig = Prefs.signature(this)
+        if (sig.isNotEmpty() && !text.trimEnd().endsWith(sig)) text = text.trimEnd() + "\n" + sig
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -205,7 +234,7 @@ class ConversationActivity : AppCompatActivity() {
     /** Huonyesha herufi zilizobaki na idadi ya SMS (160 kwa SMS moja, 153 kwa kila kipande). */
     private fun updateCounter() {
         val len = input.text.length
-        if (len == 0) { counter.visibility = View.GONE; return }
+        if (len == 0 || !Prefs.showCounter(this)) { counter.visibility = View.GONE; return }
         val parts = if (len <= 160) 1 else (len + 152) / 153
         val perPart = if (parts == 1) 160 else 153
         val left = parts * perPart - len
@@ -242,9 +271,16 @@ class ConversationActivity : AppCompatActivity() {
         override fun onBindViewHolder(h: VH, position: Int) {
             val m = items[position]
             h.body.text = m.body
+            Style.apply(h.body, 15f)
+            Style.apply(h.meta, 11f)
             val status = when (m.type) {
                 Telephony.Sms.MESSAGE_TYPE_OUTBOX, Telephony.Sms.MESSAGE_TYPE_QUEUED -> " · " + getString(R.string.status_sending)
                 Telephony.Sms.MESSAGE_TYPE_FAILED -> " · " + getString(R.string.status_failed)
+                Telephony.Sms.MESSAGE_TYPE_SENT -> when (m.status) {
+                    Telephony.Sms.STATUS_COMPLETE -> " · " + getString(R.string.delivered)
+                    Telephony.Sms.STATUS_FAILED -> " · " + getString(R.string.delivery_failed)
+                    else -> " · " + getString(R.string.sent_check)
+                }
                 else -> ""
             }
             val simLabel = if (sims.size >= 2) sims.firstOrNull { it.subId == m.subId }

@@ -56,7 +56,9 @@ class LockActivity : AppCompatActivity() {
         forgot = findViewById(R.id.forgotPassword)
         val button = findViewById<Button>(R.id.lockButton)
 
-        settingUp = !Prefs.hasPassword(this) || target == TARGET_CHANGE_PASSWORD
+        // Kubadilisha nenosiri kunahitaji nenosiri la sasa kwanza (kama Private imefungwa)
+        settingUp = !Prefs.hasPassword(this) ||
+            (target == TARGET_CHANGE_PASSWORD && PrivateLock.isUnlocked())
         if (settingUp) {
             titleView.setText(if (target == TARGET_CHANGE_PASSWORD) R.string.change_password else R.string.create_password)
             subtitleView.setText(R.string.create_password_hint)
@@ -125,6 +127,10 @@ class LockActivity : AppCompatActivity() {
     private fun proceed() {
         intent.getStringExtra(EXTRA_ADD_PRIVATE)?.let { Prefs.addPrivate(this, it) }
         when (intent.getIntExtra(EXTRA_TARGET, TARGET_PRIVATE_LIST)) {
+            // Nenosiri la sasa limethibitishwa: sasa weka jipya
+            TARGET_CHANGE_PASSWORD -> startActivity(
+                Intent(this, LockActivity::class.java).putExtra(EXTRA_TARGET, TARGET_CHANGE_PASSWORD)
+            )
             TARGET_CONVERSATION -> startActivity(
                 Intent(this, ConversationActivity::class.java)
                     .putExtra(ConversationActivity.EXTRA_THREAD_ID,

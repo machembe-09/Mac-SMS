@@ -52,6 +52,30 @@ class SmsStatusReceiver : BroadcastReceiver() {
     }
 }
 
+/** Hupokea ripoti ya kufika (delivery report) kutoka kwa mtandao. */
+class SmsDeliveryReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val uriString = intent.getStringExtra(SmsSender.EXTRA_MESSAGE_URI) ?: return
+        var status = Telephony.Sms.STATUS_COMPLETE
+        val pdu = intent.getByteArrayExtra("pdu")
+        if (pdu != null) {
+            try {
+                val msg = android.telephony.SmsMessage.createFromPdu(pdu, intent.getStringExtra("format"))
+                val s = msg?.status ?: 0
+                status = when {
+                    s >= Telephony.Sms.STATUS_FAILED -> Telephony.Sms.STATUS_FAILED
+                    s >= Telephony.Sms.STATUS_PENDING -> Telephony.Sms.STATUS_PENDING
+                    else -> Telephony.Sms.STATUS_COMPLETE
+                }
+            } catch (_: Exception) { }
+        }
+        val values = ContentValues().apply { put(Telephony.Sms.STATUS, status) }
+        try {
+            context.contentResolver.update(Uri.parse(uriString), values, null, null)
+        } catch (_: Exception) { }
+    }
+}
+
 /** MMS (picha) haziungwi mkono kwa sasa; kipengele hiki kipo kwa sababu Android inakihitaji. */
 class MmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) { }

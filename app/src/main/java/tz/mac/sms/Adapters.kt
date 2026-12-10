@@ -49,8 +49,10 @@ class ThreadAdapter(
         h.snippet.text = t.snippet
         h.date.text = relative(t.date)
         val bold = t.unread > 0
-        h.name.setTypeface(null, if (bold) Typeface.BOLD else Typeface.NORMAL)
-        h.snippet.setTypeface(null, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        Style.apply(h.name, 16f, bold)
+        Style.apply(h.snippet, 14f, bold)
+        Style.apply(h.date, 12f)
+        Style.apply(h.avatar, 18f, true)
         h.badge.visibility = if (bold) View.VISIBLE else View.GONE
         h.badge.text = t.unread.toString()
         h.itemView.setOnClickListener { onClick(t) }
@@ -80,6 +82,10 @@ class SearchAdapter(private val onClick: (SearchResult) -> Unit) : RecyclerView.
         h.avatar.text = initial(r.name)
         h.snippet.maxLines = 3
         h.snippet.text = highlight(snippetAround(r.body))
+        Style.apply(h.name, 16f)
+        Style.apply(h.snippet, 14f)
+        Style.apply(h.date, 12f)
+        Style.apply(h.avatar, 18f, true)
         h.date.text = relative(r.date)
         h.badge.visibility = View.GONE
         h.itemView.setOnClickListener { onClick(r) }

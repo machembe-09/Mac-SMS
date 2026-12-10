@@ -20,6 +20,7 @@ object SmsSender {
         val text = body.trim()
         if (address.isBlank() || text.isEmpty()) return
         val sim = subId ?: SimHelper.preferredSim(context)?.subId
+        val wantReport = Prefs.deliveryReports(context)
 
         var savedUri: Uri? = null
         if (SmsRepository.isDefaultSmsApp(context)) {
@@ -31,6 +32,7 @@ object SmsSender {
                 put(Telephony.Sms.SEEN, 1)
                 put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
                 if (sim != null && sim >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, sim)
+                if (wantReport) put(Telephony.Sms.STATUS, Telephony.Sms.STATUS_PENDING)
             }
             savedUri = try {
                 context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
@@ -47,13 +49,27 @@ object SmsSender {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // Ripoti ya kufika (delivery report): mtandao unatuambia ujumbe umemfikia mpokeaji
+        val deliveredPi: PendingIntent? = if (wantReport && savedUri != null) {
+            PendingIntent.getBroadcast(
+                context, requestCode++,
+                Intent(context, SmsDeliveryReceiver::class.java)
+                    .putExtra(EXTRA_MESSAGE_URI, savedUri.toString()),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            )
+        } else null
+
         val parts = smsManager.divideMessage(text)
         if (parts.size <= 1) {
-            smsManager.sendTextMessage(address, null, text, sentPi, null)
+            smsManager.sendTextMessage(address, null, text, sentPi, deliveredPi)
         } else {
             val sentIntents = ArrayList<PendingIntent?>(parts.size)
-            for (i in parts.indices) sentIntents.add(if (i == parts.lastIndex) sentPi else null)
-            smsManager.sendMultipartTextMessage(address, null, parts, sentIntents, null)
+            val deliveryIntents = ArrayList<PendingIntent?>(parts.size)
+            for (i in parts.indices) {
+                sentIntents.add(if (i == parts.lastIndex) sentPi else null)
+                deliveryIntents.add(if (i == parts.lastIndex) deliveredPi else null)
+            }
+            smsManager.sendMultipartTextMessage(address, null, parts, sentIntents, deliveryIntents)
         }
     }
 

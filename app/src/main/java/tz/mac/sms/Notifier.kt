@@ -14,24 +14,45 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 object Notifier {
-    private const val CHANNEL_ID = "ujumbe_mpya"
+    /** Arifa za ujumbe wa kawaida. */
+    const val CHANNEL_ID = "ujumbe_mpya"
+    /** Arifa za Private: zina jina la kawaida ("Arifa") ili zisijulikane. */
+    const val CHANNEL_PRIVATE = "arifa_jumla"
+
+    /** Icon za kuchagua kwa arifa za Private (kwenye Mipangilio). */
+    fun privateIconRes(key: String): Int = when (key) {
+        "mail" -> R.drawable.ic_n_mail
+        "calendar" -> R.drawable.ic_n_calendar
+        "cloud" -> R.drawable.ic_n_cloud
+        "update" -> R.drawable.ic_n_update
+        "battery" -> R.drawable.ic_n_battery
+        "info" -> R.drawable.ic_n_info
+        "message" -> R.drawable.ic_message
+        else -> R.drawable.ic_n_bell
+    }
+
+    fun createChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_name),
+                NotificationManager.IMPORTANCE_HIGH)
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PRIVATE, context.getString(R.string.channel_private_name),
+                NotificationManager.IMPORTANCE_HIGH)
+        )
+    }
 
     @SuppressLint("MissingPermission")
     fun showIncoming(context: Context, address: String, body: String) {
+        if (!Prefs.notificationsOn(context)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) return
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = context.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID, context.getString(R.string.channel_name),
-                    NotificationManager.IMPORTANCE_HIGH
-                )
-            )
-        }
+        createChannels(context)
 
         val threadId = SmsRepository.threadIdFor(context, address)
         val isPrivate = Prefs.isPrivate(context, address)
@@ -52,18 +73,30 @@ object Notifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Private: hakuna jina, namba wala maandishi ya ujumbe kwenye arifa
-        val title = if (isPrivate) context.getString(R.string.private_notification_title)
-                    else SmsRepository.contactName(context, address)
-        val text = if (isPrivate) context.getString(R.string.private_notification_text) else body
+        val builder: NotificationCompat.Builder
+        if (isPrivate) {
+            // Private: hakuna jina, namba wala maandishi; icon uliyochagua; rangi ya kawaida
+            val text = context.getString(R.string.private_notification_text)
+            builder = NotificationCompat.Builder(context, CHANNEL_PRIVATE)
+                .setSmallIcon(privateIconRes(Prefs.privateIcon(context)))
+                .setContentTitle(Prefs.privateTitle(context))
+                .setContentText(text)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+        } else {
+            val title = SmsRepository.contactName(context, address)
+            val text = if (Prefs.notificationPreview(context)) body
+                       else context.getString(R.string.notif_hidden_text)
+            builder = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_message)
+                .setColor(ContextCompat.getColor(context, R.color.primary))
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+        }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_message)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        val notification = builder
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(pi)
             .build()

@@ -1,0 +1,162 @@
+package tz.mac.sms
+
+import android.app.role.RoleManager
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.provider.Telephony
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.preference.ListPreference
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SeekBarPreference
+
+/** Mipangilio ya SMS: ujumbe, maandishi, mwonekano, arifa, Private na mengineyo. */
+class SettingsActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_settings)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        setTitle(R.string.settings)
+        if (savedInstanceState == null) {
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.settingsContainer, SettingsFragment())
+                .commit()
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    class SettingsFragment : PreferenceFragmentCompat() {
+
+        override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+            preferenceManager.sharedPreferencesName = Prefs.FILE_NAME
+            setPreferencesFromResource(R.xml.settings, rootKey)
+            val ctx = requireContext()
+
+            // ---------- Ujumbe ----------
+            findPreference<Preference>("default_app")?.setOnPreferenceClickListener {
+                requestDefaultApp(); true
+            }
+
+            findPreference<ListPreference>(Prefs.KEY_SIM)?.let { p ->
+                val sims = SimHelper.activeSims(ctx)
+                if (sims.size < 2) {
+                    p.isEnabled = false
+                    p.summary = getString(R.string.sim_only_one)
+                } else {
+                    p.entries = sims.map { it.label }.toTypedArray()
+                    p.entryValues = sims.map { it.subId.toString() }.toTypedArray()
+                    if (p.value == null || sims.none { it.subId.toString() == p.value }) {
+                        p.value = sims.first().subId.toString()
+                    }
+                    p.summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
+                }
+            }
+
+            // ---------- Maandishi ----------
+            findPreference<SeekBarPreference>(Prefs.KEY_TEXT_SCALE)?.let { p ->
+                p.summary = getString(R.string.text_scale_summary, p.value)
+                p.setOnPreferenceChangeListener { pref, v ->
+                    pref.summary = getString(R.string.text_scale_summary, v as Int); true
+                }
+            }
+
+            // ---------- Mwonekano ----------
+            findPreference<ListPreference>(Prefs.KEY_THEME)?.setOnPreferenceChangeListener { _, v ->
+                Prefs.setThemeMode(ctx, (v as String).toInt()); true
+            }
+
+            // ---------- Arifa ----------
+            findPreference<Preference>("notif_sound")?.setOnPreferenceClickListener {
+                openChannelSettings(Notifier.CHANNEL_ID); true
+            }
+            findPreference<Preference>("private_notif_sound")?.setOnPreferenceClickListener {
+                openChannelSettings(Notifier.CHANNEL_PRIVATE); true
+            }
+            findPreference<Preference>("test_private_notif")?.setOnPreferenceClickListener {
+                testPrivateNotification(); true
+            }
+
+            // ---------- Private ----------
+            findPreference<ListPreference>(Prefs.KEY_PRIVATE_TIMEOUT)?.setOnPreferenceChangeListener { _, v ->
+                PrivateLock.timeoutMs = ((v as String).toLongOrNull() ?: 120L) * 1000L; true
+            }
+            findPreference<Preference>("change_password")?.setOnPreferenceClickListener {
+                startActivity(Intent(ctx, LockActivity::class.java)
+                    .putExtra(LockActivity.EXTRA_TARGET, LockActivity.TARGET_CHANGE_PASSWORD))
+                true
+            }
+
+            // ---------- Mengineyo ----------
+            findPreference<Preference>("install")?.setOnPreferenceClickListener {
+                InstallHelper.showDialog(requireActivity()); true
+            }
+            findPreference<Preference>("version")?.summary = try {
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+            } catch (_: Exception) { "" }
+        }
+
+        override fun onResume() {
+            super.onResume()
+            findPreference<Preference>("default_app")?.summary = getString(
+                if (SmsRepository.isDefaultSmsApp(requireContext())) R.string.default_app_yes
+                else R.string.default_app_no
+            )
+            findPreference<Preference>("change_password")?.title = getString(
+                if (Prefs.hasPassword(requireContext())) R.string.change_password else R.string.create_password
+            )
+        }
+
+        private fun requestDefaultApp() {
+            val ctx = requireContext()
+            if (SmsRepository.isDefaultSmsApp(ctx)) {
+                Toast.makeText(ctx, R.string.default_app_yes, Toast.LENGTH_SHORT).show()
+                return
+            }
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ctx.getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_SMS)
+            } else {
+                Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
+                    .putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, ctx.packageName)
+            }
+            try { startActivity(intent) } catch (_: Exception) { }
+        }
+
+        /** Sauti, mtetemo na mwanga wa arifa vinadhibitiwa na Android yenyewe. */
+        private fun openChannelSettings(channel: String) {
+            val ctx = requireContext()
+            Notifier.createChannels(ctx)
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, channel)
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(android.net.Uri.parse("package:" + ctx.packageName))
+            }
+            try { startActivity(intent) } catch (_: Exception) { }
+        }
+
+        /** Huonyesha mfano wa arifa ya Private ili uone itakavyoonekana. */
+        @android.annotation.SuppressLint("MissingPermission")
+        private fun testPrivateNotification() {
+            val ctx = requireContext()
+            Notifier.createChannels(ctx)
+            val n = androidx.core.app.NotificationCompat.Builder(ctx, Notifier.CHANNEL_PRIVATE)
+                .setSmallIcon(Notifier.privateIconRes(Prefs.privateIcon(ctx)))
+                .setContentTitle(Prefs.privateTitle(ctx))
+                .setContentText(getString(R.string.private_notification_text))
+                .setAutoCancel(true)
+                .build()
+            try {
+                androidx.core.app.NotificationManagerCompat.from(ctx).notify(999_001, n)
+            } catch (_: SecurityException) {
+                Toast.makeText(ctx, R.string.notif_permission_needed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+}

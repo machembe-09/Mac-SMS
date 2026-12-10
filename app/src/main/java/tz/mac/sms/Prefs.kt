@@ -12,9 +12,22 @@ import javax.crypto.spec.PBEKeySpec
 
 /** Mipangilio ya app: mandhari, SIM, namba za Private na nenosiri. */
 object Prefs {
-    private const val FILE = "mac_sms_prefs"
-    private const val KEY_THEME = "theme"              // -1 mfumo, 1 mwanga, 2 giza
-    private const val KEY_SIM = "default_sim"          // subscriptionId, -1 = ya kwanza
+    private const val FILE = FILE_NAME
+    const val FILE_NAME = "mac_sms_prefs"
+    // Funguo za skrini ya Mipangilio (res/xml/settings.xml)
+    const val KEY_THEME = "theme_mode"                 // "-1" mfumo, "1" mwanga, "2" giza
+    const val KEY_SIM = "default_sim_id"               // subscriptionId, "-1" = ya kwanza
+    const val KEY_DELIVERY = "delivery_reports"
+    const val KEY_TEXT_SCALE = "text_scale"            // asilimia 80..160
+    const val KEY_FONT = "font_family"
+    const val KEY_ENTER_SENDS = "enter_sends"
+    const val KEY_SHOW_COUNTER = "show_counter"
+    const val KEY_SIGNATURE = "signature"
+    const val KEY_NOTIF_ON = "notif_enabled"
+    const val KEY_NOTIF_PREVIEW = "notif_preview"
+    const val KEY_PRIVATE_ICON = "private_icon"
+    const val KEY_PRIVATE_TITLE = "private_title"
+    const val KEY_PRIVATE_TIMEOUT = "private_timeout"  // sekunde
     private const val KEY_PRIVATE = "private_numbers"
     private const val KEY_PASS_HASH = "pass_hash"
     private const val KEY_PASS_SALT = "pass_salt"
@@ -25,16 +38,36 @@ object Prefs {
         c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     // ---------- Mandhari (hali ya giza) ----------
-    fun themeMode(c: Context): Int = sp(c).getInt(KEY_THEME, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+    fun themeMode(c: Context): Int =
+        sp(c).getString(KEY_THEME, null)?.toIntOrNull() ?: AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
 
     fun setThemeMode(c: Context, mode: Int) {
-        sp(c).edit().putInt(KEY_THEME, mode).apply()
+        sp(c).edit().putString(KEY_THEME, mode.toString()).apply()
         AppCompatDelegate.setDefaultNightMode(mode)
     }
 
     // ---------- SIM ----------
-    fun defaultSim(c: Context): Int = sp(c).getInt(KEY_SIM, -1)
-    fun setDefaultSim(c: Context, subId: Int) = sp(c).edit().putInt(KEY_SIM, subId).apply()
+    fun defaultSim(c: Context): Int = sp(c).getString(KEY_SIM, null)?.toIntOrNull() ?: -1
+    fun setDefaultSim(c: Context, subId: Int) = sp(c).edit().putString(KEY_SIM, subId.toString()).apply()
+
+    // ---------- Ujumbe ----------
+    fun deliveryReports(c: Context) = sp(c).getBoolean(KEY_DELIVERY, false)
+    fun enterSends(c: Context) = sp(c).getBoolean(KEY_ENTER_SENDS, false)
+    fun showCounter(c: Context) = sp(c).getBoolean(KEY_SHOW_COUNTER, true)
+    fun signature(c: Context): String = sp(c).getString(KEY_SIGNATURE, "")?.trim() ?: ""
+
+    // ---------- Maandishi ----------
+    fun textScale(c: Context): Float = sp(c).getInt(KEY_TEXT_SCALE, 100).coerceIn(70, 200) / 100f
+    fun fontFamily(c: Context): String = sp(c).getString(KEY_FONT, "sans-serif") ?: "sans-serif"
+
+    // ---------- Arifa ----------
+    fun notificationsOn(c: Context) = sp(c).getBoolean(KEY_NOTIF_ON, true)
+    fun notificationPreview(c: Context) = sp(c).getBoolean(KEY_NOTIF_PREVIEW, true)
+    fun privateIcon(c: Context): String = sp(c).getString(KEY_PRIVATE_ICON, "bell") ?: "bell"
+    fun privateTitle(c: Context): String =
+        sp(c).getString(KEY_PRIVATE_TITLE, null)?.trim()?.takeIf { it.isNotEmpty() } ?: "New notification"
+    fun privateTimeoutMs(c: Context): Long =
+        (sp(c).getString(KEY_PRIVATE_TIMEOUT, "120")?.toLongOrNull() ?: 120L) * 1000L
 
     // ---------- Namba za Private ----------
     /** Tarakimu 9 za mwisho: 0712345678, +255712345678 na 255712345678 zinakuwa namba moja. */
@@ -103,15 +136,16 @@ object Prefs {
     }
 }
 
-/** Hufuatilia kama Private iko wazi. Hujifunga baada ya dakika 2 bila kutumika, au ukirudi skrini kuu. */
+/** Hufuatilia kama Private iko wazi. Hujifunga baada ya muda uliochagua bila kutumika, au ukirudi skrini kuu. */
 object PrivateLock {
-    private const val TIMEOUT_MS = 2 * 60 * 1000L
+    /** Muda wa kujifunga; hubadilishwa kwenye Mipangilio. */
+    var timeoutMs = 2 * 60 * 1000L
     private var unlockedAt = 0L
 
     fun unlock() { unlockedAt = SystemClock.elapsedRealtime() }
     fun lock() { unlockedAt = 0L }
     fun isUnlocked(): Boolean =
-        unlockedAt != 0L && SystemClock.elapsedRealtime() - unlockedAt < TIMEOUT_MS
+        unlockedAt != 0L && SystemClock.elapsedRealtime() - unlockedAt < timeoutMs
 
     /** Huongeza muda kila unapotumia skrini za Private. */
     fun touch() { if (isUnlocked()) unlock() }

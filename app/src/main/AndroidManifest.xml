@@ -47,6 +47,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".SettingsActivity" android:exported="false" />
+
         <activity android:name=".SearchActivity" android:exported="false"
             android:windowSoftInputMode="stateVisible" />
 
@@ -86,6 +88,11 @@
                 <data android:mimeType="application/vnd.wap.mms-message" />
             </intent-filter>
         </receiver>
+
+        <!-- Ripoti ya kufika (delivery report) -->
+        <receiver
+            android:name=".SmsDeliveryReceiver"
+            android:exported="false" />
 
         <!-- Hali ya ujumbe uliotumwa (umefika / umeshindikana) -->
         <receiver

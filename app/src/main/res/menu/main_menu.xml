@@ -5,7 +5,6 @@
         android:title="@string/search" app:showAsAction="ifRoom" />
     <item android:id="@+id/action_private" android:icon="@drawable/ic_lock"
         android:title="@string/private_title" app:showAsAction="ifRoom" />
-    <item android:id="@+id/action_theme" android:title="@string/theme_title" app:showAsAction="never" />
-    <item android:id="@+id/action_sim" android:title="@string/sim_title" app:showAsAction="never" />
+    <item android:id="@+id/action_settings" android:title="@string/settings" app:showAsAction="never" />
     <item android:id="@+id/action_install" android:title="@string/install_title" app:showAsAction="never" />
 </menu>

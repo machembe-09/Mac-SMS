@@ -20,7 +20,6 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -100,47 +99,11 @@ class MainActivity : AppCompatActivity() {
             R.id.action_search -> startActivity(Intent(this, SearchActivity::class.java))
             R.id.action_private -> startActivity(Intent(this, LockActivity::class.java)
                 .putExtra(LockActivity.EXTRA_TARGET, LockActivity.TARGET_PRIVATE_LIST))
-            R.id.action_theme -> themeDialog()
-            R.id.action_sim -> simDialog()
+            R.id.action_settings -> startActivity(Intent(this, SettingsActivity::class.java))
             R.id.action_install -> InstallHelper.showDialog(this)
             else -> return super.onOptionsItemSelected(item)
         }
         return true
-    }
-
-    private fun themeDialog() {
-        val modes = intArrayOf(
-            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-            AppCompatDelegate.MODE_NIGHT_NO,
-            AppCompatDelegate.MODE_NIGHT_YES
-        )
-        val labels = arrayOf(getString(R.string.theme_system), getString(R.string.theme_light), getString(R.string.theme_dark))
-        val current = modes.indexOf(Prefs.themeMode(this)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
-            .setTitle(R.string.theme_title)
-            .setSingleChoiceItems(labels, current) { d, which ->
-                d.dismiss()
-                Prefs.setThemeMode(this, modes[which])
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun simDialog() {
-        val sims = SimHelper.activeSims(this)
-        if (sims.size < 2) {
-            Toast.makeText(this, R.string.sim_only_one, Toast.LENGTH_LONG).show()
-            return
-        }
-        val current = sims.indexOf(SimHelper.preferredSim(this, sims)).coerceAtLeast(0)
-        AlertDialog.Builder(this)
-            .setTitle(R.string.sim_title)
-            .setSingleChoiceItems(sims.map { it.label }.toTypedArray(), current) { d, which ->
-                Prefs.setDefaultSim(this, sims[which].subId)
-                d.dismiss()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     // ---------- Ruhusa na app ya msingi ----------
