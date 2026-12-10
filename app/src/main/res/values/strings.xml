@@ -133,4 +133,13 @@
     <string name="reply_hint">Andika jibu…</string>
     <string name="mark_read">Imesomwa</string>
     <string name="you_replied">Umejibu: %1$s</string>
+
+    <!-- Alama ya kidole / sura -->
+    <string name="use_biometric">👆 Fungua kwa alama ya kidole au sura</string>
+    <string name="use_password">Tumia nenosiri</string>
+    <string name="biometric_title">Fungua Private</string>
+    <string name="biometric_subtitle">Tumia alama ya kidole au sura yako</string>
+    <string name="pref_biometric">Fungua kwa alama ya kidole au sura</string>
+    <string name="pref_biometric_summary">Nenosiri bado litafanya kazi pia. Kubadilisha nenosiri kunahitaji nenosiri lenyewe.</string>
+    <string name="pref_biometric_none">Hakuna alama ya kidole wala sura iliyosajiliwa kwenye simu hii. Isajili kwenye Settings za simu → Security.</string>
 </resources>

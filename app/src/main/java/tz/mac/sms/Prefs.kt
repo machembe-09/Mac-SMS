@@ -28,6 +28,7 @@ object Prefs {
     const val KEY_PRIVATE_ICON = "private_icon"
     const val KEY_PRIVATE_TITLE = "private_title"
     const val KEY_PRIVATE_TIMEOUT = "private_timeout"  // sekunde
+    const val KEY_PRIVATE_BIOMETRIC = "private_biometric"
     private const val KEY_PRIVATE = "private_numbers"
     private const val KEY_PASS_HASH = "pass_hash"
     private const val KEY_PASS_SALT = "pass_salt"
@@ -66,6 +67,7 @@ object Prefs {
     fun privateIcon(c: Context): String = sp(c).getString(KEY_PRIVATE_ICON, "bell") ?: "bell"
     fun privateTitle(c: Context): String =
         sp(c).getString(KEY_PRIVATE_TITLE, null)?.trim()?.takeIf { it.isNotEmpty() } ?: "New notification"
+    fun privateBiometric(c: Context) = sp(c).getBoolean(KEY_PRIVATE_BIOMETRIC, true)
     fun privateTimeoutMs(c: Context): Long =
         (sp(c).getString(KEY_PRIVATE_TIMEOUT, "120")?.toLongOrNull() ?: 120L) * 1000L
 

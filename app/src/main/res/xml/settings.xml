@@ -136,6 +136,13 @@
             app:summary="@string/pref_private_sound_summary"
             app:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            app:key="private_biometric"
+            app:defaultValue="true"
+            app:title="@string/pref_biometric"
+            app:summary="@string/pref_biometric_summary"
+            app:iconSpaceReserved="false" />
+
         <ListPreference
             app:key="private_timeout"
             app:title="@string/pref_private_timeout"

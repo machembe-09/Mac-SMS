@@ -84,6 +84,15 @@
             android:layout_height="52dp"
             android:layout_marginTop="20dp" />
 
+        <Button
+            android:id="@+id/biometricButton"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:text="@string/use_biometric"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/forgotPassword"
             android:layout_width="wrap_content"

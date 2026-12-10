@@ -82,6 +82,12 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             // ---------- Private ----------
+            findPreference<androidx.preference.SwitchPreferenceCompat>(Prefs.KEY_PRIVATE_BIOMETRIC)?.let { p ->
+                if (!Biometric.available(ctx)) {
+                    p.isEnabled = false
+                    p.summary = getString(R.string.pref_biometric_none)
+                }
+            }
             findPreference<ListPreference>(Prefs.KEY_PRIVATE_TIMEOUT)?.setOnPreferenceChangeListener { _, v ->
                 PrivateLock.timeoutMs = ((v as String).toLongOrNull() ?: 120L) * 1000L; true
             }

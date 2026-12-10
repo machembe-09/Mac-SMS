@@ -10,6 +10,21 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+
+/** Kama simu ina alama ya kidole au sura iliyosajiliwa, na mtumiaji ameiruhusu. */
+object Biometric {
+    // WEAK inajumuisha sura (face unlock) kwenye simu nyingi; STRONG ni alama ya kidole
+    const val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_WEAK
+
+    fun available(c: android.content.Context): Boolean =
+        BiometricManager.from(c).canAuthenticate(AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
+
+    fun canUse(c: android.content.Context): Boolean =
+        Prefs.hasPassword(c) && Prefs.privateBiometric(c) && available(c)
+}
 
 /**
  * Skrini ya nenosiri la Private.
@@ -74,6 +89,14 @@ class LockActivity : AppCompatActivity() {
         }
 
         button.setOnClickListener { submit() }
+
+        // Alama ya kidole / sura: kwa kufungua tu (si kwa kuweka au kubadilisha nenosiri)
+        val bioButton = findViewById<Button>(R.id.biometricButton)
+        if (!settingUp && target != TARGET_CHANGE_PASSWORD && Biometric.canUse(this)) {
+            bioButton.visibility = View.VISIBLE
+            bioButton.setOnClickListener { showBiometric() }
+            if (savedInstanceState == null) pass1.post { showBiometric() } // fungua papo hapo
+        }
         val last = if (settingUp) pass2 else pass1
         last.setOnEditorActionListener { _, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_DONE ||
@@ -84,6 +107,31 @@ class LockActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    private fun showBiometric() {
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    PrivateLock.unlock()
+                    proceed()
+                }
+                override fun onAuthenticationError(code: Int, msg: CharSequence) {
+                    // Ukibonyeza "Tumia nenosiri" au kughairi: andika nenosiri badala yake
+                    if (code != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                        code != BiometricPrompt.ERROR_USER_CANCELED &&
+                        code != BiometricPrompt.ERROR_CANCELED
+                    ) showError(msg.toString())
+                    pass1.requestFocus()
+                }
+            })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.biometric_title))
+            .setSubtitle(getString(R.string.biometric_subtitle))
+            .setNegativeButtonText(getString(R.string.use_password))
+            .setAllowedAuthenticators(Biometric.AUTHENTICATORS)
+            .build()
+        try { prompt.authenticate(info) } catch (_: Exception) { }
+    }
 
     private fun submit() {
         error.visibility = View.GONE
