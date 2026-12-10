@@ -15,14 +15,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-
-      - uses: android-actions/setup-android@v3
 
       - name: Weka ufunguo wa kusaini
         id: key
@@ -41,6 +39,7 @@ jobs:
       - name: Tengeneza APK
         if: steps.key.outputs.ok == 'true'
         env:
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
           KEYSTORE_FILE: keystore/mac-sms.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: macsms
