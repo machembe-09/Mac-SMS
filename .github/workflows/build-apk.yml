@@ -21,6 +21,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
 
       - name: Pakua mitindo ya maandishi (Google Fonts, leseni OFL)
         run: |
@@ -76,7 +77,12 @@ jobs:
           KEY_ALIAS: macsms
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          # Jaribu tena kama seva ya Maven itakataa kwa muda (429)
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && break
+            if [ $i = 3 ]; then exit 1; fi
+            echo "Inajaribu tena baada ya sekunde 60..."; sleep 60
+          done
           cp app/build/outputs/apk/release/app-release.apk Mac-SMS.apk
 
       - name: Weka kwenye Releases
