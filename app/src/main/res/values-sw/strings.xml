@@ -189,4 +189,6 @@
     <string name="preview_list_2">Mzigo umefika salama 👍</string>
     <string name="preview_list_3">Asante sana kwa msaada wako!</string>
     <string name="pref_language">Lugha (Language)</string>
+    <string name="call">Piga simu</string>
+    <string name="call_failed">Imeshindikana kufungua app ya simu.</string>
 </resources>

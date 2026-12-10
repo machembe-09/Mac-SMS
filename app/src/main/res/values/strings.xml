@@ -190,4 +190,6 @@
     <string name="preview_list_2">The package arrived safely 👍</string>
     <string name="preview_list_3">Thank you so much for your help!</string>
     <string name="pref_language">Language (Lugha)</string>
+    <string name="call">Call</string>
+    <string name="call_failed">Could not open the phone app.</string>
 </resources>

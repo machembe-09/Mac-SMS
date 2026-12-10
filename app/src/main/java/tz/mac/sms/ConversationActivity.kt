@@ -49,6 +49,12 @@ class ConversationActivity : AppCompatActivity() {
     private var isPrivate = false
     private val adapter = MessageAdapter()
     private val io = Executors.newSingleThreadExecutor()
+
+    // Ruhusa ya kupiga simu moja kwa moja; ikikataliwa, simu inafunguka na namba tayari
+    private val callPermission =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+            if (ok) callNow() else dialFallback()
+        }
     private val main = Handler(Looper.getMainLooper())
 
     private val reload = Runnable { load() }
@@ -122,6 +128,7 @@ class ConversationActivity : AppCompatActivity() {
         }
         title = if (address.isNotEmpty()) SmsRepository.contactName(this, address) else getString(R.string.app_name)
         supportActionBar?.subtitle = if (title != address) address else null
+        invalidateOptionsMenu()
         return true
     }
 
@@ -301,9 +308,54 @@ class ConversationActivity : AppCompatActivity() {
         counter.text = if (parts > 1) "$left / $parts" else "$left"
     }
 
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        menuInflater.inflate(R.menu.conversation_menu, menu)
+        // Majina kama "AirtelMoney" hayawezi kupigiwa simu
+        menu.findItem(R.id.action_call)?.isVisible = canCall()
+        Look.tintMenu(this, menu)
+        return true
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
+        if (item.itemId == R.id.action_call) { startCall(); return true }
         return super.onOptionsItemSelected(item)
+    }
+
+    // ---------- Kupiga simu ----------
+    private fun canCall() = address.isNotBlank() && address.none { it.isLetter() } && !address.contains(",")
+
+    private fun startCall() {
+        if (!canCall()) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE)
+            == PackageManager.PERMISSION_GRANTED
+        ) callNow() else callPermission.launch(Manifest.permission.CALL_PHONE)
+    }
+
+    /** Inapiga simu papo hapo, kwa SIM iliyochaguliwa kwenye mazungumzo haya (kama ipo). */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun callNow() {
+        val intent = Intent(Intent.ACTION_CALL, android.net.Uri.fromParts("tel", address, null))
+        selectedSim?.let { sim ->
+            try {
+                val telecom = getSystemService(android.telecom.TelecomManager::class.java)
+                val tm = getSystemService(android.telephony.TelephonyManager::class.java)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && telecom != null && tm != null) {
+                    telecom.callCapablePhoneAccounts
+                        .firstOrNull { tm.getSubscriptionId(it) == sim.subId }
+                        ?.let { intent.putExtra(android.telecom.TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
+                }
+            } catch (_: Exception) { }
+        }
+        try { startActivity(intent) } catch (_: Exception) { dialFallback() }
+    }
+
+    private fun dialFallback() {
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", address, null)))
+        } catch (_: Exception) {
+            Toast.makeText(this, R.string.call_failed, Toast.LENGTH_SHORT).show()
+        }
     }
 
     inner class MessageAdapter : RecyclerView.Adapter<MessageAdapter.VH>() {
