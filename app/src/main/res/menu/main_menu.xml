@@ -3,8 +3,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:id="@+id/action_search" android:icon="@drawable/ic_search"
         android:title="@string/search" app:showAsAction="ifRoom" />
-    <item android:id="@+id/action_private" android:icon="@drawable/ic_lock"
-        android:title="@string/private_title" app:showAsAction="ifRoom" />
+    <!-- Private imefichwa ndani ya menyu ya nukta tatu (⋮) -->
+    <item android:id="@+id/action_private"
+        android:title="@string/private_title" app:showAsAction="never" />
     <item android:id="@+id/action_settings" android:title="@string/settings" app:showAsAction="never" />
     <item android:id="@+id/action_install" android:title="@string/install_title" app:showAsAction="never" />
 </menu>
