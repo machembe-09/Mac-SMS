@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/action_lock" android:icon="@drawable/ic_lock"
+        android:title="@string/lock_now" app:showAsAction="ifRoom" />
+    <item android:id="@+id/action_change_password" android:title="@string/change_password"
+        app:showAsAction="never" />
+</menu>

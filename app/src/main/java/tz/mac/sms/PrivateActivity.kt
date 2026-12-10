@@ -1,0 +1,163 @@
+package tz.mac.sms
+
+import android.content.Intent
+import android.database.ContentObserver
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Telephony
+import android.text.InputType
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import java.util.concurrent.Executors
+
+/** Mazungumzo ya siri. Yanafunguliwa kwa nenosiri tu na hayaonekani kwenye skrini kuu. */
+class PrivateActivity : AppCompatActivity() {
+
+    private lateinit var emptyText: TextView
+    private val adapter = ThreadAdapter(
+        onClick = { open(it.threadId, it.address) },
+        onLongClick = { options(it) }
+    )
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val observer = object : ContentObserver(main) {
+        override fun onChange(selfChange: Boolean) = load()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Zuia picha za skrini na usionyeshe maudhui kwenye "recent apps"
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        setContentView(R.layout.activity_private)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        setTitle(R.string.private_title)
+
+        emptyText = findViewById(R.id.emptyText)
+        val list = findViewById<RecyclerView>(R.id.threadList)
+        list.layoutManager = LinearLayoutManager(this)
+        list.adapter = adapter
+        findViewById<FloatingActionButton>(R.id.addFab).setOnClickListener { addNumberDialog() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!PrivateLock.isUnlocked()) {
+            startActivity(Intent(this, LockActivity::class.java)
+                .putExtra(LockActivity.EXTRA_TARGET, LockActivity.TARGET_PRIVATE_LIST))
+            finish()
+            return
+        }
+        PrivateLock.touch()
+        contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
+        load()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        try { contentResolver.unregisterContentObserver(observer) } catch (_: Exception) { }
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        PrivateLock.touch()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.private_menu, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            android.R.id.home -> finish()
+            R.id.action_lock -> { PrivateLock.lock(); finish() }
+            R.id.action_change_password -> startActivity(Intent(this, LockActivity::class.java)
+                .putExtra(LockActivity.EXTRA_TARGET, LockActivity.TARGET_CHANGE_PASSWORD))
+            else -> return super.onOptionsItemSelected(item)
+        }
+        return true
+    }
+
+    private fun load() {
+        io.execute {
+            val threads = try {
+                SmsRepository.getThreads(this, Filter.PRIVATE)
+            } catch (_: SecurityException) { emptyList() }
+            main.post {
+                adapter.submit(threads)
+                emptyText.visibility = if (threads.isEmpty()) View.VISIBLE else View.GONE
+            }
+        }
+    }
+
+    private fun open(threadId: Long, address: String) {
+        startActivity(Intent(this, ConversationActivity::class.java)
+            .putExtra(ConversationActivity.EXTRA_THREAD_ID, threadId)
+            .putExtra(ConversationActivity.EXTRA_ADDRESS, address))
+    }
+
+    /** Ongeza namba kwenye Private (hata kama bado hamjatumiana ujumbe). */
+    private fun addNumberDialog() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.hint_number)
+            inputType = InputType.TYPE_CLASS_PHONE
+            setPadding(48, 32, 48, 32)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.private_add_title)
+            .setMessage(R.string.private_add_body)
+            .setView(input)
+            .setPositiveButton(R.string.continue_) { _, _ ->
+                val number = input.text.toString().trim()
+                if (number.isNotEmpty()) {
+                    Prefs.addPrivate(this, number)
+                    open(-1L, number)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun options(t: Conversation) {
+        val items = arrayOf(getString(R.string.remove_from_private), getString(R.string.delete_conversation))
+        AlertDialog.Builder(this)
+            .setTitle(t.name)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> {
+                        Prefs.removePrivate(this, t.address)
+                        Toast.makeText(this, R.string.removed_from_private, Toast.LENGTH_SHORT).show()
+                        load()
+                    }
+                    1 -> confirmDelete(t)
+                }
+            }
+            .show()
+    }
+
+    private fun confirmDelete(t: Conversation) {
+        if (!SmsRepository.isDefaultSmsApp(this)) {
+            Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_title, t.name))
+            .setMessage(R.string.delete_body)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                io.execute { SmsRepository.deleteThread(this, t.threadId); main.post { load() } }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+}

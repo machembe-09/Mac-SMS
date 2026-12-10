@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mac - SMS</string>
+
+    <!-- LINK YA KUSAKINISHA: badilisha JINA-LAKO kuwa jina lako la GitHub (angalia SOMA-KWANZA.md) -->
+    <string name="download_url" translatable="false">https://github.com/machembe-09/Mac-SMS/releases/latest/download/Mac-SMS.apk</string>
+
+    <string name="channel_name">Ujumbe mpya</string>
+    <string name="banner_text">Weka Mac - SMS kama app yako ya SMS ili kupokea na kuhifadhi ujumbe.</string>
+    <string name="make_default">Weka</string>
+    <string name="empty">Hakuna ujumbe bado.\nBonyeza kitufe cha kalamu kuandika ujumbe mpya.</string>
+    <string name="new_message">Ujumbe mpya</string>
+    <string name="hint_number">Namba ya simu, mfano 0712345678</string>
+    <string name="hint_message">Andika ujumbe…</string>
+    <string name="continue_">Endelea</string>
+    <string name="cancel">Ghairi</string>
+    <string name="close">Funga</string>
+    <string name="save">Hifadhi</string>
+    <string name="open">Fungua</string>
+    <string name="send">Tuma</string>
+    <string name="delete">Futa</string>
+    <string name="delete_conversation">Futa mazungumzo</string>
+    <string name="delete_title">Futa mazungumzo na %1$s?</string>
+    <string name="delete_body">Ujumbe wote wa mazungumzo haya utafutwa kabisa.</string>
+    <string name="need_default">Weka Mac - SMS kama app ya SMS ya msingi kwanza.</string>
+    <string name="no_send_permission">Ruhusu app kutuma SMS kwenye Settings.</string>
+    <string name="sent_not_default">Imetumwa. Weka Mac - SMS kama app ya msingi ili ujumbe uonekane hapa.</string>
+    <string name="send_failed">Imeshindikana kutuma: %1$s</string>
+    <string name="status_sending">inatumwa</string>
+    <string name="status_failed">imeshindikana, gusa kutuma tena</string>
+    <string name="resending">Inatuma tena…</string>
+
+    <!-- Kutafuta -->
+    <string name="search">Tafuta</string>
+    <string name="search_hint">Tafuta neno, namba au jina…</string>
+    <string name="search_empty">Hakuna ujumbe uliopatikana.</string>
+
+    <!-- Mandhari -->
+    <string name="theme_title">Mandhari (mwanga / giza)</string>
+    <string name="theme_system">Fuata simu</string>
+    <string name="theme_light">Mwanga</string>
+    <string name="theme_dark">Giza</string>
+
+    <!-- SIM mbili -->
+    <string name="sim_title">SIM ya kutuma ujumbe</string>
+    <string name="sim_only_one">Simu hii ina SIM moja tu, au ruhusa ya kusoma SIM haijatolewa.</string>
+    <string name="sim_selected">Itatuma kwa %1$s</string>
+
+    <!-- Private -->
+    <string name="private_title">Private</string>
+    <string name="private_empty">Hakuna mazungumzo ya siri.\nKwenye skrini kuu, bonyeza mazungumzo kwa muda mrefu kisha chagua \"Hamisha kwenye Private\", au bonyeza kalamu hapa chini kuongeza namba.</string>
+    <string name="private_add_title">Ongeza namba ya siri</string>
+    <string name="private_add_body">Ujumbe wote wa namba hii utafichwa kwenye Private.</string>
+    <string name="move_to_private">Hamisha kwenye Private</string>
+    <string name="remove_from_private">Ondoa kwenye Private</string>
+    <string name="moved_to_private">Imehamishiwa Private</string>
+    <string name="removed_from_private">Imerudishwa kwenye ujumbe wa kawaida</string>
+    <string name="lock_now">Funga</string>
+    <string name="private_notification_title">New notification</string>
+    <string name="private_notification_text">Gusa kufungua</string>
+
+    <!-- Nenosiri -->
+    <string name="password">Nenosiri</string>
+    <string name="password_repeat">Rudia nenosiri</string>
+    <string name="create_password">Weka nenosiri la Private</string>
+    <string name="create_password_hint">Nenosiri hili litahitajika kila unapofungua ujumbe wa siri. Usilisahau.</string>
+    <string name="change_password">Badilisha nenosiri</string>
+    <string name="password_changed">Nenosiri limebadilishwa</string>
+    <string name="enter_password">Ingiza nenosiri</string>
+    <string name="enter_password_hint">Ingiza nenosiri kufungua ujumbe wa siri.</string>
+    <string name="password_too_short">Nenosiri liwe na herufi au namba %1$d au zaidi.</string>
+    <string name="password_mismatch">Nenosiri hazifanani. Jaribu tena.</string>
+    <string name="wrong_password">Nenosiri si sahihi.</string>
+    <string name="wait_seconds">Umekosea mara nyingi. Subiri sekunde %1$d.</string>
+    <string name="forgot_link">Umesahau nenosiri?</string>
+    <string name="forgot_title">Weka nenosiri jipya?</string>
+    <string name="forgot_body">Kwa usalama, ujumbe WOTE wa Private utafutwa kabisa, kisha utaweka nenosiri jipya. Hatua hii haiwezi kurudishwa.</string>
+    <string name="forgot_confirm">Futa na uanze upya</string>
+
+    <!-- Kusakinisha kwenye simu nyingine -->
+    <string name="install_title">Sakinisha kwenye simu nyingine</string>
+    <string name="install_body_link">Fungua link hii kwenye simu mpya ili kupakua Mac - SMS:\n\n%1$s\n\nAu tuma faili la app moja kwa moja (WhatsApp, Bluetooth, Drive…).</string>
+    <string name="install_body_nolink">Tuma faili la app (APK) kwa simu mpya kupitia WhatsApp, Bluetooth, Drive au barua pepe, kisha ulifungue huko ili kusakinisha.</string>
+    <string name="share_link">Tuma link</string>
+    <string name="share_link_text">Pakua Mac - SMS: %1$s</string>
+    <string name="share_apk">Tuma faili la app</string>
+    <string name="share_failed">Imeshindikana: %1$s</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#0B7A5C</color>
+    <color name="primary_dark">#075A44</color>
+    <color name="primary_text_link">#0B7A5C</color>
+    <color name="screen_bg">#FFFFFF</color>
+    <color name="banner">#FFF4D6</color>
+    <color name="chat_bg">#F3F5F4</color>
+    <color name="input_bar">#FFFFFF</color>
+    <color name="bubble_in">#E6EAE8</color>
+    <color name="text_in">#1B1F1D</color>
+    <color name="meta_in">#66706B</color>
+    <color name="text_out">#FFFFFF</color>
+    <color name="meta_out">#CDEBE1</color>
+    <color name="failed">#C62828</color>
+</resources>
