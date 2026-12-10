@@ -157,8 +157,18 @@ object SmsRepository {
     fun threadIdFor(context: Context, address: String): Long =
         try { Telephony.Threads.getOrCreateThreadId(context, address) } catch (_: Exception) { -1L }
 
-    fun isDefaultSmsApp(context: Context): Boolean =
-        Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+    /** Kama Mac - SMS ndiyo app ya SMS ya msingi. Android 10+ hutumia RoleManager. */
+    fun isDefaultSmsApp(context: Context): Boolean {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            try {
+                val rm = context.getSystemService(android.app.role.RoleManager::class.java)
+                if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_SMS)) {
+                    return rm.isRoleHeld(android.app.role.RoleManager.ROLE_SMS)
+                }
+            } catch (_: Exception) { }
+        }
+        return Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+    }
 
     /** Jina kutoka kwenye Contacts, au namba yenyewe kama halipo. */
     fun contactName(context: Context, address: String): String {
