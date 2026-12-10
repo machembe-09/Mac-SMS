@@ -43,41 +43,126 @@ object SmsRepository {
 
     private val nameCache = HashMap<String, String>()
 
+    /** Orodha ya mwisho iliyopakiwa: inaonyeshwa papo hapo app ikifunguliwa tena. */
+    @Volatile var lastNormal: List<Conversation>? = null
+    @Volatile var lastPrivate: List<Conversation>? = null
+
     /** Mazungumzo yote, ya karibuni kwanza. */
     fun getThreads(context: Context, filter: Filter): List<Conversation> {
+        val list = try { fastThreads(context, filter) } catch (_: Exception) { null }
+            ?: slowThreads(context, filter)
+        if (filter == Filter.NORMAL) lastNormal = list else lastPrivate = list
+        return list
+    }
+
+    /**
+     * Njia ya haraka: inasoma mstari mmoja kwa kila mazungumzo (siyo kila ujumbe),
+     * kisha inaunganisha namba na majina kwa mkupuo mmoja.
+     */
+    private fun fastThreads(context: Context, filter: Filter): List<Conversation>? {
+        val cr = context.contentResolver
+        // 1) namba za mazungumzo (canonical addresses)
+        val addrById = HashMap<Long, String>()
+        cr.query(Uri.parse("content://mms-sms/canonical-addresses"), arrayOf("_id", "address"),
+            null, null, null)?.use { c ->
+            while (c.moveToNext()) c.getString(1)?.let { addrById[c.getLong(0)] = it }
+        } ?: return null
+
+        // 2) ujumbe ambao haujasomwa, kwa kila mazungumzo
+        val unread = HashMap<Long, Int>()
+        cr.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.THREAD_ID),
+            "${Telephony.Sms.READ} = 0", null, null)?.use { c ->
+            while (c.moveToNext()) { val t = c.getLong(0); unread[t] = (unread[t] ?: 0) + 1 }
+        }
+
+        val privateSet = Prefs.privateNumbers(context)
+        val wantPrivate = filter == Filter.PRIVATE
+        val names = contactMap(context)
+        val out = ArrayList<Conversation>()
+
+        // 3) mazungumzo yenyewe
+        cr.query(Uri.parse("content://mms-sms/conversations?simple=true"),
+            arrayOf("_id", "date", "message_count", "recipient_ids", "snippet"),
+            null, null, "date DESC")?.use { c ->
+            while (c.moveToNext()) {
+                if (c.getInt(2) == 0) continue
+                val ids = c.getString(3)?.trim()?.split(" ")?.mapNotNull { it.toLongOrNull() } ?: continue
+                val address = ids.mapNotNull { addrById[it] }.joinToString(", ")
+                if (address.isEmpty()) continue
+                val isPriv = privateSet.contains(Prefs.normalize(address))
+                if (isPriv != wantPrivate) continue
+                val tid = c.getLong(0)
+                out.add(Conversation(tid, address, nameFrom(names, address), c.getString(4) ?: "",
+                    c.getLong(1), unread[tid] ?: 0))
+            }
+        } ?: return null
+        return out
+    }
+
+    /** Njia ya zamani (inatumika tu kama ya haraka haipatikani kwenye simu hii). */
+    private fun slowThreads(context: Context, filter: Filter): List<Conversation> {
         val result = LinkedHashMap<Long, Conversation>()
         val unreadCount = HashMap<Long, Int>()
-        val projection = arrayOf(
-            Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY,
-            Telephony.Sms.DATE, Telephony.Sms.READ, Telephony.Sms.TYPE
-        )
+        val privateSet = Prefs.privateNumbers(context)
+        val names = contactMap(context)
         context.contentResolver.query(
-            Telephony.Sms.CONTENT_URI, projection, null, null,
-            "${Telephony.Sms.DATE} DESC"
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY,
+                Telephony.Sms.DATE, Telephony.Sms.READ, Telephony.Sms.TYPE),
+            null, null, "${Telephony.Sms.DATE} DESC"
         )?.use { c ->
             while (c.moveToNext()) {
                 val tid = c.getLong(0)
                 val address = c.getString(1) ?: continue
-                if (Prefs.isPrivate(context, address) != (filter == Filter.PRIVATE)) continue
-                val isUnread = c.getInt(4) == 0 && c.getInt(5) == Telephony.Sms.MESSAGE_TYPE_INBOX
-                if (isUnread) unreadCount[tid] = (unreadCount[tid] ?: 0) + 1
+                if (privateSet.contains(Prefs.normalize(address)) != (filter == Filter.PRIVATE)) continue
+                if (c.getInt(4) == 0 && c.getInt(5) == Telephony.Sms.MESSAGE_TYPE_INBOX)
+                    unreadCount[tid] = (unreadCount[tid] ?: 0) + 1
                 if (!result.containsKey(tid)) {
-                    result[tid] = Conversation(
-                        threadId = tid,
-                        address = address,
-                        name = contactName(context, address),
-                        snippet = c.getString(2) ?: "",
-                        date = c.getLong(3),
-                        unread = 0
-                    )
+                    result[tid] = Conversation(tid, address, nameFrom(names, address),
+                        c.getString(2) ?: "", c.getLong(3), 0)
                 }
             }
         }
         return result.values.map { it.copy(unread = unreadCount[it.threadId] ?: 0) }
     }
 
+    // ---------- Majina ya Contacts kwa mkupuo mmoja ----------
+    @Volatile private var contacts: Map<String, String>? = null
+
+    /** Ramani ya namba (tarakimu 9 za mwisho) → jina. Inasomwa mara moja tu. */
+    fun contactMap(context: Context): Map<String, String> {
+        contacts?.let { return it }
+        val map = HashMap<String, String>()
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            try {
+                context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER,
+                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME),
+                    null, null, null
+                )?.use { c ->
+                    while (c.moveToNext()) {
+                        val num = c.getString(0) ?: continue
+                        val name = c.getString(1) ?: continue
+                        map.putIfAbsent(Prefs.normalize(num), name)
+                    }
+                }
+            } catch (_: Exception) { }
+        }
+        contacts = map
+        return map
+    }
+
+    private fun nameFrom(names: Map<String, String>, address: String): String {
+        if (address.any { it.isLetter() }) return address // mf. "AirtelMoney"
+        return names[Prefs.normalize(address)] ?: address
+    }
+
     /** Ujumbe wote wa mazungumzo moja, wa zamani kwanza. */
-    fun getMessages(context: Context, threadId: Long): List<Message> {
+    /** Ujumbe wa mwisho [limit] wa mazungumzo (wa zamani kwanza). */
+    fun getMessages(context: Context, threadId: Long, limit: Int = Int.MAX_VALUE): List<Message> {
         val list = ArrayList<Message>()
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI,
@@ -86,13 +171,14 @@ object SmsRepository {
                 Telephony.Sms.TYPE, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.STATUS
             ),
             "${Telephony.Sms.THREAD_ID} = ?", arrayOf(threadId.toString()),
-            "${Telephony.Sms.DATE} ASC"
+            "${Telephony.Sms.DATE} DESC" + if (limit != Int.MAX_VALUE) " LIMIT $limit" else ""
         )?.use { c ->
-            while (c.moveToNext()) {
+            while (c.moveToNext() && list.size < limit) {
                 list.add(Message(c.getLong(0), c.getString(1) ?: "", c.getLong(2), c.getInt(3), c.getInt(4),
                     if (c.isNull(5)) Telephony.Sms.STATUS_NONE else c.getInt(5)))
             }
         }
+        list.reverse()
         return list
     }
 
@@ -175,6 +261,8 @@ object SmsRepository {
     /** Jina kutoka kwenye Contacts, au namba yenyewe kama halipo. */
     fun contactName(context: Context, address: String): String {
         nameCache[address]?.let { return it }
+        if (address.any { it.isLetter() }) return address
+        contactMap(context)[Prefs.normalize(address)]?.let { nameCache[address] = it; return it }
         var name = address
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
             == PackageManager.PERMISSION_GRANTED
@@ -192,5 +280,5 @@ object SmsRepository {
         return name
     }
 
-    fun clearNameCache() = nameCache.clear()
+    fun clearNameCache() { nameCache.clear(); contacts = null }
 }

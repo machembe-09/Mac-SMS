@@ -37,9 +37,16 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    // Ujumbe ukibadilika, subiri kidogo kisha pakia mara moja tu (si kwa kila badiliko)
+    private val reload = Runnable { load() }
     private val observer = object : ContentObserver(main) {
-        override fun onChange(selfChange: Boolean) = load()
+        override fun onChange(selfChange: Boolean) {
+            main.removeCallbacks(reload)
+            main.postDelayed(reload, 300)
+        }
     }
+    @Volatile private var loading = false
+    @Volatile private var loadAgain = false
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -62,6 +69,11 @@ class MainActivity : AppCompatActivity() {
         defaultBanner = findViewById(R.id.defaultBanner)
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
+        list.setHasFixedSize(true)
+        list.itemAnimator = null
+        list.setItemViewCacheSize(20)
+        // Onyesha orodha ya mwisho papo hapo; mpya inapakiwa nyuma
+        SmsRepository.lastNormal?.let { adapter.submit(it) }
         setupSwipe()
 
         findViewById<Button>(R.id.makeDefaultButton).setOnClickListener { requestDefaultApp() }
@@ -121,7 +133,12 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             perms.add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        permissionLauncher.launch(perms.toTypedArray())
+        // Omba zile tu ambazo bado hazijatolewa (kuomba kila mara kunafanya app ipakie mara mbili)
+        val missing = perms.filter {
+            androidx.core.content.ContextCompat.checkSelfPermission(this, it) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
     }
 
     private fun updateBanner() {
@@ -141,6 +158,8 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Orodha ----------
     private fun load() {
+        if (loading) { loadAgain = true; return }
+        loading = true
         io.execute {
             val threads = try {
                 SmsRepository.getThreads(this, Filter.NORMAL)
@@ -148,6 +167,8 @@ class MainActivity : AppCompatActivity() {
             main.post {
                 adapter.submit(threads)
                 emptyText.visibility = if (threads.isEmpty()) View.VISIBLE else View.GONE
+                loading = false
+                if (loadAgain) { loadAgain = false; load() }
             }
         }
     }

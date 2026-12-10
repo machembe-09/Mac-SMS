@@ -55,12 +55,22 @@ object Style {
         }
     }
 
-    fun typeface(c: Context, bold: Boolean = false): Typeface = typefaceFor(c, Prefs.fontFamily(c), bold)
+    // Akiba ya mtindo na ukubwa (hujisasisha mpangilio ukibadilika)
+    private var cVersion = -1
+    private var cFamily = "sans-serif"
+    private var cScale = 1f
+    private fun refresh(c: Context) {
+        if (cVersion == Look.version) return
+        cFamily = Prefs.fontFamily(c); cScale = Prefs.textScale(c); cVersion = Look.version
+    }
+
+    fun typeface(c: Context, bold: Boolean = false): Typeface { refresh(c); return typefaceFor(c, cFamily, bold) }
 
     /** baseSp = ukubwa wa kawaida wa maandishi hayo (mf. 15 kwa ujumbe). */
     fun apply(tv: TextView, baseSp: Float, bold: Boolean = false) {
         val c = tv.context
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseSp * Prefs.textScale(c))
-        tv.typeface = typeface(c, bold)
+        refresh(c)
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseSp * cScale)
+        tv.typeface = typefaceFor(c, cFamily, bold)
     }
 }

@@ -51,8 +51,12 @@ class ConversationActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    private val reload = Runnable { load() }
     private val observer = object : ContentObserver(main) {
-        override fun onChange(selfChange: Boolean) = load()
+        override fun onChange(selfChange: Boolean) {
+            main.removeCallbacks(reload)
+            main.postDelayed(reload, 250)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +70,7 @@ class ConversationActivity : AppCompatActivity() {
         list.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
         list.adapter = adapter
 
+        setupPaging()
         simButton = findViewById(R.id.simButton)
         simButton.setOnClickListener { switchSim() }
 
@@ -216,18 +221,50 @@ class ConversationActivity : AppCompatActivity() {
         try { contentResolver.unregisterContentObserver(observer) } catch (_: Exception) { }
     }
 
-    private fun load() {
+    // Ujumbe 300 wa mwisho kwanza; ukisogeza juu kabisa, 300 zaidi zinapakiwa
+    private var pageLimit = 300
+    private var loadingMore = false
+    private var hasMore = false
+
+    private fun load(keepPosition: Boolean = false) {
         if (threadId < 0) return
         val tid = threadId
+        val limit = pageLimit
         io.execute {
-            val msgs = try { SmsRepository.getMessages(this, tid) } catch (_: SecurityException) { emptyList() }
+            val msgs = try { SmsRepository.getMessages(this, tid, limit) } catch (_: SecurityException) { emptyList() }
             SmsRepository.markRead(this, tid)
             main.post {
+                val before = adapter.itemCount
+                val lm = list.layoutManager as LinearLayoutManager
+                val firstVisible = lm.findFirstVisibleItemPosition()
+                val atBottom = lm.findLastVisibleItemPosition() >= before - 2
                 adapter.submit(msgs)
-                if (msgs.isNotEmpty()) list.scrollToPosition(msgs.size - 1)
+                hasMore = msgs.size >= limit
+                if (keepPosition) {
+                    // baki ulipokuwa baada ya kuongeza ujumbe wa zamani juu
+                    lm.scrollToPositionWithOffset(firstVisible + (msgs.size - before), 0)
+                } else if (atBottom || before == 0) {
+                    if (msgs.isNotEmpty()) list.scrollToPosition(msgs.size - 1)
+                }
+                loadingMore = false
                 Notifier.cancel(this, tid)
             }
         }
+    }
+
+    private fun setupPaging() {
+        list.setHasFixedSize(false)
+        list.itemAnimator = null
+        list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                val lm = rv.layoutManager as LinearLayoutManager
+                if (dy < 0 && hasMore && !loadingMore && lm.findFirstVisibleItemPosition() <= 5) {
+                    loadingMore = true
+                    pageLimit += 300
+                    load(keepPosition = true)
+                }
+            }
+        })
     }
 
     private fun send() {

@@ -123,6 +123,24 @@ object Look {
         BLUE, RED, c("#2E7DD7"), c("#009688"), c("#6A3093"), c("#FF7A59"), c("#0B3C49"), c("#C2185B")
     )
 
+    // ---------- Akiba (cache) ----------
+    /** Huongezeka kila mpangilio unapobadilika; akiba zote hujisasisha. */
+    @Volatile var version = 0
+        private set
+    private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    /** Huitwa mara moja app inapoanza (MacSmsApp). */
+    fun init(c: Context) {
+        if (listener != null) return
+        listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> version++ }
+        sp(c).registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    private var cachedPalette: Palette? = null
+    private var cachedKey = ""
+    private var wpBitmap: android.graphics.Bitmap? = null
+    private var wpStamp = 0L
+
     // ---------- Kusoma ----------
     private fun sp(c: Context): SharedPreferences =
         c.applicationContext.getSharedPreferences(Prefs.FILE_NAME, Context.MODE_PRIVATE)
@@ -143,6 +161,13 @@ object Look {
         if (p.contains(key)) p.getInt(key, def) else def
 
     fun palette(c: Context): Palette {
+        val night = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val key = "$version/$night"
+        cachedPalette?.let { if (key == cachedKey) return it }
+        return buildPalette(c).also { cachedPalette = it; cachedKey = key }
+    }
+
+    private fun buildPalette(c: Context): Palette {
         val t = theme(c)
         val p = sp(c)
         return Palette(
@@ -232,8 +257,13 @@ object Look {
             "image" -> {
                 val f = wallpaperFile(c)
                 if (f.exists()) {
-                    val bmp = try { BitmapFactory.decodeFile(f.absolutePath) } catch (_: Throwable) { null }
-                    if (bmp != null) return CenterCropDrawable(bmp, if (p.getBoolean(KEY_WP_DIM, true)) 0x66 else 0)
+                    // Picha inasomwa mara moja tu, kisha inatumika kutoka akiba
+                    val stamp = f.lastModified()
+                    if (wpBitmap == null || wpStamp != stamp) {
+                        wpBitmap = try { BitmapFactory.decodeFile(f.absolutePath) } catch (_: Throwable) { null }
+                        wpStamp = stamp
+                    }
+                    wpBitmap?.let { return CenterCropDrawable(it, if (p.getBoolean(KEY_WP_DIM, true)) 0x66 else 0) }
                 }
             }
         }

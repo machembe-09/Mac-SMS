@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mitindo ya maandishi inapatikana kwa jina wakati app inafanya kazi; isiondolewe na R8 -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@font/*,@drawable/ic_n_*,@drawable/ic_set_*,@drawable/g_*" />
