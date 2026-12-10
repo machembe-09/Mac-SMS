@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#0B7A5C</color>
-    <color name="primary_dark">#075A44</color>
-    <color name="primary_text_link">#0B7A5C</color>
-    <color name="screen_bg">#FFFFFF</color>
-    <color name="banner">#FFF4D6</color>
-    <color name="chat_bg">#F3F5F4</color>
-    <color name="input_bar">#FFFFFF</color>
-    <color name="bubble_in">#E6EAE8</color>
-    <color name="text_in">#1B1F1D</color>
-    <color name="meta_in">#66706B</color>
-    <color name="text_out">#FFFFFF</color>
-    <color name="meta_out">#CDEBE1</color>
-    <color name="failed">#C62828</color>
+    <!-- Rangi rasmi za Machembe -->
+    <color name="brand_blue">#123B70</color>   <!-- Royal Blue: rangi kuu -->
+    <color name="brand_red">#D71920</color>    <!-- Brand Red: rangi ya msisitizo -->
+    <color name="brand_white">#FFFFFF</color>  <!-- Pure White: rangi saidizi -->
+
+    <color name="primary">@color/brand_blue</color>
+    <color name="primary_dark">#0C2A52</color>
+    <color name="accent">@color/brand_red</color>
+    <color name="primary_text_link">@color/brand_blue</color>
+    <color name="screen_bg">@color/brand_white</color>
+    <color name="banner">#E8EEF7</color>
+    <color name="chat_bg">#F2F5FA</color>
+    <color name="input_bar">@color/brand_white</color>
+    <color name="bubble_in">#E3E9F2</color>
+    <color name="text_in">#14202E</color>
+    <color name="meta_in">#5E6B7C</color>
+    <color name="text_out">@color/brand_white</color>
+    <color name="meta_out">#C9D8EE</color>
+    <color name="failed">@color/brand_red</color>
     <color name="neutral_icon_bg">#5F6368</color>
 </resources>
