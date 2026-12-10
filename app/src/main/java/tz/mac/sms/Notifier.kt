@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 
 object Notifier {
@@ -18,6 +19,9 @@ object Notifier {
     const val CHANNEL_ID = "ujumbe_mpya"
     /** Arifa za Private: zina jina la kawaida ("Arifa") ili zisijulikane. */
     const val CHANNEL_PRIVATE = "arifa_jumla"
+
+    const val KEY_REPLY_TEXT = "reply_text"
+    const val EXTRA_NOTIF_ID = "notif_id"
 
     /** Icon za kuchagua kwa arifa za Private (kwenye Mipangilio). */
     fun privateIconRes(key: String): Int = when (key) {
@@ -93,6 +97,7 @@ object Notifier {
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            addQuickActions(context, builder, address, threadId)
         }
 
         val notification = builder
@@ -103,6 +108,74 @@ object Notifier {
 
         try {
             NotificationManagerCompat.from(context).notify(threadId.toInt(), notification)
+        } catch (_: SecurityException) { }
+    }
+
+    /**
+     * Vitufe vya arifa: "Jibu" (unaandika jibu moja kwa moja kwenye arifa)
+     * na "Imesomwa". Havionyeshwi kwa ujumbe wa Private, ili usiri ubaki.
+     */
+    private fun addQuickActions(
+        context: Context, builder: NotificationCompat.Builder, address: String, threadId: Long
+    ) {
+        val notifId = threadId.toInt()
+
+        val remoteInput = RemoteInput.Builder(KEY_REPLY_TEXT)
+            .setLabel(context.getString(R.string.reply_hint))
+            .build()
+        val replyIntent = Intent(context, ReplyReceiver::class.java)
+            .setAction(ReplyReceiver.ACTION_REPLY)
+            .putExtra(ConversationActivity.EXTRA_ADDRESS, address)
+            .putExtra(ConversationActivity.EXTRA_THREAD_ID, threadId)
+            .putExtra(EXTRA_NOTIF_ID, notifId)
+        // Lazima iwe MUTABLE ili Android iweke maandishi uliyoandika ndani yake
+        val replyPi = PendingIntent.getBroadcast(
+            context, notifId * 2, replyIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        )
+        val replyAction = NotificationCompat.Action.Builder(
+            R.drawable.ic_send, context.getString(R.string.reply), replyPi
+        )
+            .addRemoteInput(remoteInput)
+            .setAllowGeneratedReplies(true)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            .setShowsUserInterface(false)
+            .build()
+
+        val readIntent = Intent(context, ReplyReceiver::class.java)
+            .setAction(ReplyReceiver.ACTION_MARK_READ)
+            .putExtra(ConversationActivity.EXTRA_THREAD_ID, threadId)
+            .putExtra(EXTRA_NOTIF_ID, notifId)
+        val readPi = PendingIntent.getBroadcast(
+            context, notifId * 2 + 1, readIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val readAction = NotificationCompat.Action.Builder(
+            R.drawable.ic_n_info, context.getString(R.string.mark_read), readPi
+        )
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+            .setShowsUserInterface(false)
+            .build()
+
+        builder.addAction(replyAction).addAction(readAction)
+    }
+
+    /** Baada ya kujibu: arifa inaonyesha jibu lako kwa muda mfupi, kisha inajiondoa. */
+    @SuppressLint("MissingPermission")
+    fun showReplied(context: Context, notifId: Int, address: String, reply: String) {
+        createChannels(context)
+        val n = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_message)
+            .setColor(ContextCompat.getColor(context, R.color.primary))
+            .setContentTitle(SmsRepository.contactName(context, address))
+            .setContentText(context.getString(R.string.you_replied, reply))
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(4000)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(notifId, n)
         } catch (_: SecurityException) { }
     }
 

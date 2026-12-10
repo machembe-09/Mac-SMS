@@ -76,6 +76,48 @@ class SmsDeliveryReceiver : BroadcastReceiver() {
     }
 }
 
+/** Hushughulikia vitufe vya arifa: "Jibu" na "Imesomwa". */
+class ReplyReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION_REPLY = "tz.mac.sms.REPLY"
+        const val ACTION_MARK_READ = "tz.mac.sms.MARK_READ"
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val threadId = intent.getLongExtra(ConversationActivity.EXTRA_THREAD_ID, -1L)
+        val notifId = intent.getIntExtra(Notifier.EXTRA_NOTIF_ID, threadId.toInt())
+        val pending = goAsync()
+        Thread {
+            try {
+                when (intent.action) {
+                    ACTION_REPLY -> {
+                        val address = intent.getStringExtra(ConversationActivity.EXTRA_ADDRESS)
+                        val typed = androidx.core.app.RemoteInput.getResultsFromIntent(intent)
+                            ?.getCharSequence(Notifier.KEY_REPLY_TEXT)?.toString()?.trim()
+                        if (!address.isNullOrBlank() && !typed.isNullOrEmpty()) {
+                            var text: String = typed
+                            val sig = Prefs.signature(context)
+                            if (sig.isNotEmpty() && !text.endsWith(sig)) text = text + "\n" + sig
+                            SmsSender.send(context, address, text)
+                            if (threadId >= 0) SmsRepository.markRead(context, threadId)
+                            Notifier.showReplied(context, notifId, address, typed)
+                        } else {
+                            Notifier.cancel(context, threadId)
+                        }
+                    }
+                    ACTION_MARK_READ -> {
+                        if (threadId >= 0) SmsRepository.markRead(context, threadId)
+                        androidx.core.app.NotificationManagerCompat.from(context).cancel(notifId)
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                pending.finish()
+            }
+        }.start()
+    }
+}
+
 /** MMS (picha) haziungwi mkono kwa sasa; kipengele hiki kipo kwa sababu Android inakihitaji. */
 class MmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) { }

@@ -127,4 +127,10 @@
     <string name="delivered">✓✓ imefika</string>
     <string name="sent_check">✓</string>
     <string name="delivery_failed">haikufika</string>
+
+    <!-- Kujibu kwenye arifa -->
+    <string name="reply">Jibu</string>
+    <string name="reply_hint">Andika jibu…</string>
+    <string name="mark_read">Imesomwa</string>
+    <string name="you_replied">Umejibu: %1$s</string>
 </resources>
