@@ -61,7 +61,7 @@ class BubbleDrawable(
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = this@BubbleDrawable.color
-        if (style == 7) { this.style = Paint.Style.STROKE; strokeWidth = 2f * density }
+        if (this@BubbleDrawable.style == 7) { this.style = Paint.Style.STROKE; strokeWidth = 2f * density }
     }
     private val path = Path()
     private fun dp(v: Float) = v * density
