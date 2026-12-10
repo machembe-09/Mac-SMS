@@ -39,7 +39,6 @@ jobs:
       - name: Tengeneza APK
         if: steps.key.outputs.ok == 'true'
         env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
           KEYSTORE_FILE: keystore/mac-sms.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: macsms
