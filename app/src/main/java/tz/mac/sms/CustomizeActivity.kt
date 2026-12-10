@@ -113,10 +113,10 @@ class CustomizeActivity : AppCompatActivity() {
 
         val inflater = LayoutInflater.from(this)
         if (chat) {
-            listOf(true to "Habari! Mzima?", false to "Salama kabisa 😊 Tuonane jioni.").forEach { (incoming, text) ->
+            listOf(true to getString(R.string.preview_msg_in), false to getString(R.string.preview_msg_out)).forEach { (incoming, text) ->
                 val v = inflater.inflate(R.layout.item_message, col, false) as LinearLayout
                 v.findViewById<TextView>(R.id.body).text = text
-                v.findViewById<TextView>(R.id.meta).text = if (incoming) "10:21" else "10:22 · ✓✓ imefika"
+                v.findViewById<TextView>(R.id.meta).text = if (incoming) "10:21" else "10:22 · " + getString(R.string.delivered)
                 Bind.message(v, v.findViewById(R.id.bubble), v.findViewById(R.id.body), v.findViewById(R.id.meta), incoming)
                 col.addView(v)
             }
@@ -139,9 +139,9 @@ class CustomizeActivity : AppCompatActivity() {
         } else {
             val now = System.currentTimeMillis()
             listOf(
-                Triple("Amina", "Habari ya leo? Tuonane saa kumi.", 2),
-                Triple("Baraka", "Mzigo umefika salama 👍", 0),
-                Triple("Neema", "Asante sana kwa msaada wako!", 0),
+                Triple("Amina", getString(R.string.preview_list_1), 2),
+                Triple("Baraka", getString(R.string.preview_list_2), 0),
+                Triple("Neema", getString(R.string.preview_list_3), 0),
             ).forEachIndexed { i, (n, s, u) ->
                 val v = inflater.inflate(R.layout.item_thread, col, false)
                 Bind.thread(RowVH(v), n, s, now - i * 3_600_000L, u)
@@ -250,7 +250,7 @@ class CustomizeActivity : AppCompatActivity() {
             box.addView(card, LinearLayout.LayoutParams(-1, dp(130)))
             val sel = themes[i].id == current
             selectedFrame(card, sel)
-            box.addView(label(themes[i].name, sel))
+            box.addView(label(getString(themes[i].nameRes), sel))
             box.setOnClickListener {
                 Look.applyTheme(this, themes[i].id)
                 render()
@@ -342,7 +342,7 @@ class CustomizeActivity : AppCompatActivity() {
     private fun buildFonts() {
         header(getString(R.string.cz_font_size))
         val steps = intArrayOf(85, 100, 120, 140)
-        val names = listOf("Ndogo", "Kawaida", "Kubwa", "Kubwa zaidi")
+        val names = resources.getStringArray(R.array.font_size_names).toList()
         val cur = (Prefs.textScale(this) * 100).toInt()
         val idx = steps.indices.minByOrNull { kotlin.math.abs(steps[it] - cur) } ?: 1
         options.addView(SeekBar(this).apply {
@@ -443,7 +443,7 @@ class CustomizeActivity : AppCompatActivity() {
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val bubbleColor = if (sel) p.outBg else 0xFF6E6E6E.toInt()
             box.addView(TextView(this).apply {
-                text = BubbleDrawable.NAMES[i]
+                text = resources.getStringArray(R.array.bubble_names).getOrElse(i) { "" }
                 background = BubbleDrawable(i, bubbleColor, i % 2 == 0, d)
                 setTextColor(if (i == 7) bubbleColor else if (sel) p.outText else Color.WHITE)
                 gravity = Gravity.CENTER; minHeight = dp(46)
@@ -476,7 +476,7 @@ class CustomizeActivity : AppCompatActivity() {
                     setTextColor(if (i == 2) p.avatar else p.avatarText)
                 }
             }, LinearLayout.LayoutParams(dp(60), dp(60)))
-            box.addView(label(AvatarDrawable.NAMES[i], sel))
+            box.addView(label(resources.getStringArray(R.array.avatar_names).getOrElse(i) { "" }, sel))
             selectedFrame(box, sel)
             box.setPadding(0, dp(8), 0, dp(8))
             box.setOnClickListener { Look.set(this, Look.KEY_AVATAR, i); render() }

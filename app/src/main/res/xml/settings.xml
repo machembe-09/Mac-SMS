@@ -82,6 +82,9 @@
 
     <!-- ================= MENGINEYO ================= -->
     <PreferenceCategory app:title="@string/cat_other">
+        <ListPreference app:key="app_language" app:title="@string/pref_language"
+            app:defaultValue="en" app:entries="@array/language_names" app:entryValues="@array/language_values"
+            app:useSimpleSummaryProvider="true" app:icon="@drawable/ic_set_language" />
         <Preference app:key="install" app:title="@string/install_title"
             app:icon="@drawable/ic_set_install" />
         <Preference app:key="version" app:title="@string/pref_version"

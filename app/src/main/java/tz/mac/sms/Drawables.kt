@@ -56,7 +56,6 @@ class BubbleDrawable(
 ) : Drawable() {
     companion object {
         const val STYLE_COUNT = 8
-        val NAMES = listOf("Mviringo", "Kidonge", "Mkia chini", "Mraba", "Mkia juu", "Mkia wa wingu", "Pembe kali", "Mpaka tu")
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -144,7 +143,6 @@ class AvatarDrawable(private val style: Int, private val color: Int, private val
     companion object {
         const val STYLE_COUNT = 9
         const val HIDDEN = 8
-        val NAMES = listOf("Duara", "Gradient", "Pete", "Pete mbili", "Mraba laini", "Pembe sita", "Moyo", "Kiputo", "Ficha")
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)

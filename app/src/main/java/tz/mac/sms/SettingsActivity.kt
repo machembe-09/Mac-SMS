@@ -95,6 +95,11 @@ class SettingsActivity : AppCompatActivity() {
                 true
             }
 
+            // ---------- Lugha ----------
+            findPreference<ListPreference>(Lang.KEY)?.setOnPreferenceChangeListener { _, v ->
+                Lang.set(ctx, v as String); true
+            }
+
             // ---------- Mengineyo ----------
             findPreference<Preference>("install")?.setOnPreferenceClickListener {
                 InstallHelper.showDialog(requireActivity()); true

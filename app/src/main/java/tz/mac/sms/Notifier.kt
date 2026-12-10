@@ -35,8 +35,9 @@ object Notifier {
         else -> R.drawable.ic_n_bell
     }
 
-    fun createChannels(context: Context) {
+    fun createChannels(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val context = Lang.localized(ctx)
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_name),
@@ -49,7 +50,8 @@ object Notifier {
     }
 
     @SuppressLint("MissingPermission")
-    fun showIncoming(context: Context, address: String, body: String) {
+    fun showIncoming(ctx: Context, address: String, body: String) {
+        val context = Lang.localized(ctx)
         if (!Prefs.notificationsOn(context)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
@@ -162,7 +164,8 @@ object Notifier {
 
     /** Baada ya kujibu: arifa inaonyesha jibu lako kwa muda mfupi, kisha inajiondoa. */
     @SuppressLint("MissingPermission")
-    fun showReplied(context: Context, notifId: Int, address: String, reply: String) {
+    fun showReplied(ctx: Context, notifId: Int, address: String, reply: String) {
+        val context = Lang.localized(ctx)
         createChannels(context)
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_message)

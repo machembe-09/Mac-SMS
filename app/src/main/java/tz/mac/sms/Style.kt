@@ -15,16 +15,11 @@ object Style {
     private val cache = HashMap<String, Typeface>()
 
     /** Mitindo ya simu yenyewe (ipo kwenye kila Android). */
-    private val SYSTEM_FONTS = listOf(
-        FontChoice("sans-serif", "Kawaida"),
-        FontChoice("sans-serif-medium", "Nene kidogo"),
-        FontChoice("sans-serif-light", "Nyembamba"),
-        FontChoice("sans-serif-condensed", "Iliyobanwa"),
-        FontChoice("serif", "Serif"),
-        FontChoice("monospace", "Monospace"),
-        FontChoice("casual", "Casual"),
-        FontChoice("cursive", "Cursive"),
-    )
+    private fun systemFonts(c: Context): List<FontChoice> {
+        val keys = c.resources.getStringArray(R.array.font_values)
+        val names = c.resources.getStringArray(R.array.font_names)
+        return keys.indices.map { FontChoice(keys[it], names.getOrElse(it) { keys[it] }) }
+    }
 
     /** Mitindo ya Google Fonts (inapakuliwa na GitHub wakati wa kujenga app; inaonekana ikiwa imepakuliwa). */
     private val BUNDLED_FONTS = listOf(
@@ -41,7 +36,7 @@ object Style {
 
     /** Mitindo yote inayopatikana kwenye toleo hili la app. */
     fun available(c: Context): List<FontChoice> =
-        SYSTEM_FONTS + BUNDLED_FONTS.filter { fontRes(c, it.first) != 0 }
+        systemFonts(c) + BUNDLED_FONTS.filter { fontRes(c, it.first) != 0 }
             .map { FontChoice("res:" + it.first, it.second) }
 
     fun typefaceFor(c: Context, key: String, bold: Boolean = false): Typeface {

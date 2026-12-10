@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="font_names">
+        <item>Kawaida</item>
+        <item>Nene kidogo</item>
+        <item>Nyembamba</item>
+        <item>Iliyobanwa</item>
+        <item>Serif</item>
+        <item>Monospace</item>
+        <item>Casual</item>
+        <item>Cursive</item>
+    </string-array>
+    <string-array name="theme_names">
+        <item>Fuata simu</item>
+        <item>Mwanga</item>
+        <item>Giza</item>
+    </string-array>
+    <string-array name="private_icon_names">
+        <item>🔔 Kengele (arifa ya kawaida)</item>
+        <item>✉️ Barua pepe</item>
+        <item>📅 Kalenda</item>
+        <item>☁️ Hali ya hewa</item>
+        <item>⬇️ Sasisho la mfumo</item>
+        <item>🔋 Betri</item>
+        <item>ℹ️ Taarifa</item>
+        <item>💬 Ujumbe (kama SMS za kawaida)</item>
+    </string-array>
+    <string-array name="timeout_names">
+        <item>Sekunde 30</item>
+        <item>Dakika 1</item>
+        <item>Dakika 2</item>
+        <item>Dakika 5</item>
+        <item>Dakika 10</item>
+    </string-array>
+    <string-array name="swipe_names">
+        <item>Futa mazungumzo</item>
+        <item>Weka kama imesomwa</item>
+        <item>Hamisha kwenye Private</item>
+        <item>Hakuna</item>
+    </string-array>
+    <string-array name="bubble_names">
+        <item>Mviringo</item>
+        <item>Kidonge</item>
+        <item>Mkia chini</item>
+        <item>Mraba</item>
+        <item>Mkia juu</item>
+        <item>Mkia wa wingu</item>
+        <item>Pembe kali</item>
+        <item>Mpaka tu</item>
+    </string-array>
+    <string-array name="avatar_names">
+        <item>Duara</item>
+        <item>Gradient</item>
+        <item>Pete</item>
+        <item>Pete mbili</item>
+        <item>Mraba laini</item>
+        <item>Pembe sita</item>
+        <item>Moyo</item>
+        <item>Kiputo</item>
+        <item>Ficha</item>
+    </string-array>
+    <string-array name="font_size_names">
+        <item>Ndogo</item>
+        <item>Kawaida</item>
+        <item>Kubwa</item>
+        <item>Kubwa zaidi</item>
+    </string-array>
+    <string-array name="language_names">
+        <item>English</item>
+        <item>Kiswahili</item>
+        <item>Fuata simu</item>
+    </string-array>
+</resources>

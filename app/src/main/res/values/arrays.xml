@@ -1,15 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="font_names">
-        <item>Kawaida</item>
-        <item>Nene kidogo (Medium)</item>
-        <item>Nyembamba (Light)</item>
-        <item>Iliyobanwa (Condensed)</item>
-        <item>Ya kitabu (Serif)</item>
-        <item>Ya mashine (Monospace)</item>
-        <item>Ya mkono (Casual)</item>
-        <item>Ya kuandika kwa mkono (Cursive)</item>
+        <item>Default</item>
+        <item>Medium</item>
+        <item>Light</item>
+        <item>Condensed</item>
+        <item>Serif</item>
+        <item>Monospace</item>
+        <item>Casual</item>
+        <item>Cursive</item>
     </string-array>
+    <string-array name="theme_names">
+        <item>Follow phone</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string-array name="private_icon_names">
+        <item>🔔 Bell (normal notification)</item>
+        <item>✉️ Email</item>
+        <item>📅 Calendar</item>
+        <item>☁️ Weather</item>
+        <item>⬇️ System update</item>
+        <item>🔋 Battery</item>
+        <item>ℹ️ Info</item>
+        <item>💬 Message (like normal SMS)</item>
+    </string-array>
+    <string-array name="timeout_names">
+        <item>30 seconds</item>
+        <item>1 minute</item>
+        <item>2 minutes</item>
+        <item>5 minutes</item>
+        <item>10 minutes</item>
+    </string-array>
+    <string-array name="swipe_names">
+        <item>Delete conversation</item>
+        <item>Mark as read</item>
+        <item>Move to Private</item>
+        <item>Nothing</item>
+    </string-array>
+    <string-array name="bubble_names">
+        <item>Rounded</item>
+        <item>Pill</item>
+        <item>Tail below</item>
+        <item>Square</item>
+        <item>Tail above</item>
+        <item>Cloud tail</item>
+        <item>Sharp corner</item>
+        <item>Outline only</item>
+    </string-array>
+    <string-array name="avatar_names">
+        <item>Circle</item>
+        <item>Gradient</item>
+        <item>Ring</item>
+        <item>Double ring</item>
+        <item>Rounded square</item>
+        <item>Hexagon</item>
+        <item>Heart</item>
+        <item>Glossy</item>
+        <item>Hide</item>
+    </string-array>
+    <string-array name="font_size_names">
+        <item>Small</item>
+        <item>Normal</item>
+        <item>Large</item>
+        <item>Larger</item>
+    </string-array>
+    <string-array name="language_names">
+        <item>English</item>
+        <item>Kiswahili</item>
+        <item>Follow phone</item>
+    </string-array>
+
     <string-array name="font_values" translatable="false">
         <item>sans-serif</item>
         <item>sans-serif-medium</item>
@@ -20,27 +81,10 @@
         <item>casual</item>
         <item>cursive</item>
     </string-array>
-
-    <string-array name="theme_names">
-        <item>Fuata simu</item>
-        <item>Mwanga</item>
-        <item>Giza</item>
-    </string-array>
     <string-array name="theme_values" translatable="false">
         <item>-1</item>
         <item>1</item>
         <item>2</item>
-    </string-array>
-
-    <string-array name="private_icon_names">
-        <item>🔔 Kengele (arifa ya kawaida)</item>
-        <item>✉️ Barua pepe</item>
-        <item>📅 Kalenda</item>
-        <item>☁️ Hali ya hewa</item>
-        <item>⬇️ Sasisho la mfumo</item>
-        <item>🔋 Betri</item>
-        <item>ℹ️ Taarifa</item>
-        <item>💬 Ujumbe (kama SMS za kawaida)</item>
     </string-array>
     <string-array name="private_icon_values" translatable="false">
         <item>bell</item>
@@ -52,14 +96,6 @@
         <item>info</item>
         <item>message</item>
     </string-array>
-
-    <string-array name="timeout_names">
-        <item>Sekunde 30</item>
-        <item>Dakika 1</item>
-        <item>Dakika 2</item>
-        <item>Dakika 5</item>
-        <item>Dakika 10</item>
-    </string-array>
     <string-array name="timeout_values" translatable="false">
         <item>30</item>
         <item>60</item>
@@ -67,17 +103,15 @@
         <item>300</item>
         <item>600</item>
     </string-array>
-
-    <string-array name="swipe_names">
-        <item>Futa mazungumzo</item>
-        <item>Weka kama imesomwa</item>
-        <item>Hamisha kwenye Private</item>
-        <item>Hakuna</item>
-    </string-array>
     <string-array name="swipe_values" translatable="false">
         <item>delete</item>
         <item>read</item>
         <item>private</item>
         <item>none</item>
+    </string-array>
+    <string-array name="language_values" translatable="false">
+        <item>en</item>
+        <item>sw</item>
+        <item>system</item>
     </string-array>
 </resources>
