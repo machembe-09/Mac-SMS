@@ -79,19 +79,19 @@ object Notifier {
 
         val builder: NotificationCompat.Builder
         if (isPrivate) {
-            // Private: hakuna jina, namba wala maandishi; icon uliyochagua; rangi ya kawaida
-            val text = context.getString(R.string.private_notification_text)
+            // Private: kichwa tu ("New notification") - hakuna jina, namba wala maandishi
             builder = NotificationCompat.Builder(context, CHANNEL_PRIVATE)
                 .setSmallIcon(privateIconRes(Prefs.privateIcon(context)))
                 .setContentTitle(Prefs.privateTitle(context))
-                .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         } else {
             val title = SmsRepository.contactName(context, address)
             val text = if (Prefs.notificationPreview(context)) body
                        else context.getString(R.string.notif_hidden_text)
             builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_message)
+                .setLargeIcon(smsBadge(context))
                 .setColor(ContextCompat.getColor(context, R.color.primary))
                 .setContentTitle(title)
                 .setContentText(text)
@@ -177,6 +177,26 @@ object Notifier {
         try {
             NotificationManagerCompat.from(context).notify(notifId, n)
         } catch (_: SecurityException) { }
+    }
+
+    /** Duara la kijani lenye alama ya ujumbe: ili SMS za kawaida zitambulike kwenye arifa. */
+    private var badge: android.graphics.Bitmap? = null
+    private fun smsBadge(context: Context): android.graphics.Bitmap? {
+        badge?.let { return it }
+        return try {
+            val size = (64 * context.resources.displayMetrics.density).toInt()
+            val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bmp)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            paint.color = ContextCompat.getColor(context, R.color.primary)
+            canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+            ContextCompat.getDrawable(context, R.drawable.ic_message)?.let { d ->
+                val pad = size / 4
+                d.setBounds(pad, pad, size - pad, size - pad)
+                d.draw(canvas)
+            }
+            bmp.also { badge = it }
+        } catch (_: Exception) { null }
     }
 
     fun cancel(context: Context, threadId: Long) {

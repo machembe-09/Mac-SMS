@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Mac - SMS</string>
+    <!-- Jina na icon ambavyo Android huonyesha juu ya kila arifa, kwenye Settings na kwenye
+         orodha ya app za SMS. Ni ya kawaida ili arifa za Private zisijulikane kuwa ni SMS. -->
+    <string name="system_name">Arifa</string>
 
     <!-- LINK YA KUSAKINISHA: badilisha JINA-LAKO kuwa jina lako la GitHub (angalia SOMA-KWANZA.md) -->
     <string name="download_url" translatable="false">https://github.com/machembe-09/Mac-SMS/releases/latest/download/Mac-SMS.apk</string>

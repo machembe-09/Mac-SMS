@@ -155,7 +155,6 @@ class SettingsActivity : AppCompatActivity() {
             val n = androidx.core.app.NotificationCompat.Builder(ctx, Notifier.CHANNEL_PRIVATE)
                 .setSmallIcon(Notifier.privateIconRes(Prefs.privateIcon(ctx)))
                 .setContentTitle(Prefs.privateTitle(ctx))
-                .setContentText(getString(R.string.private_notification_text))
                 .setAutoCancel(true)
                 .build()
             try {
