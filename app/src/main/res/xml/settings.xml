@@ -42,6 +42,11 @@
         <SwitchPreferenceCompat app:key="show_counter" app:defaultValue="true"
             app:title="@string/pref_counter" app:summary="@string/pref_counter_summary"
             app:icon="@drawable/ic_set_counter" />
+        <ListPreference app:key="dedupe_window" app:title="@string/pref_dedupe"
+            app:defaultValue="86400" app:entries="@array/dedupe_names" app:entryValues="@array/dedupe_values"
+            app:useSimpleSummaryProvider="true" app:icon="@drawable/ic_set_dedupe" />
+        <Preference app:key="dedupe_clean" app:title="@string/pref_dedupe_clean"
+            app:icon="@drawable/ic_set_dedupe" />
     </PreferenceCategory>
 
     <!-- ================= ARIFA ================= -->

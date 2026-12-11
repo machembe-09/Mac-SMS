@@ -68,6 +68,15 @@ object Prefs {
     fun privateTitle(c: Context): String =
         sp(c).getString(KEY_PRIVATE_TITLE, null)?.trim()?.takeIf { it.isNotEmpty() } ?: "New notification"
     fun privateBiometric(c: Context) = sp(c).getBoolean(KEY_PRIVATE_BIOMETRIC, true)
+    // ---------- Ujumbe unaojirudia ----------
+    const val KEY_DEDUPE = "dedupe_window"          // sekunde; "0" = zima
+    private const val KEY_DEDUPE_COUNT = "dedupe_blocked"
+    fun dedupeWindowMs(c: Context): Long =
+        (sp(c).getString(KEY_DEDUPE, "86400")?.toLongOrNull() ?: 86400L) * 1000L
+    fun dedupeBlocked(c: Context) = sp(c).getInt(KEY_DEDUPE_COUNT, 0)
+    fun addDedupeBlocked(c: Context, n: Int = 1) =
+        sp(c).edit().putInt(KEY_DEDUPE_COUNT, dedupeBlocked(c) + n).apply()
+
     fun privateTimeoutMs(c: Context): Long =
         (sp(c).getString(KEY_PRIVATE_TIMEOUT, "120")?.toLongOrNull() ?: 120L) * 1000L
 

@@ -218,6 +218,62 @@ object SmsRepository {
         if (tid >= 0) deleteThread(context, tid)
     }
 
+    // ---------- Ujumbe unaojirudia ----------
+    private fun sameText(a: String) = a.trim().replace(Regex("\\s+"), " ").lowercase()
+
+    /** Je, mtu huyu ametuma ujumbe huu huu ndani ya muda [windowMs] uliopita? */
+    fun isDuplicate(context: Context, address: String, body: String, windowMs: Long): Boolean {
+        if (windowMs <= 0 || body.isBlank()) return false
+        val who = Prefs.normalize(address)
+        val text = sameText(body)
+        val since = System.currentTimeMillis() - windowMs
+        context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY),
+            "${Telephony.Sms.DATE} > ? AND LENGTH(${Telephony.Sms.BODY}) BETWEEN ? AND ?",
+            arrayOf(since.toString(), (body.trim().length - 5).coerceAtLeast(0).toString(), (body.length + 5).toString()),
+            "${Telephony.Sms.DATE} DESC"
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val a = c.getString(0) ?: continue
+                if (Prefs.normalize(a) == who && sameText(c.getString(1) ?: "") == text) return true
+            }
+        }
+        return false
+    }
+
+    /** Nakala zilizopo tayari: ujumbe uliojirudia kutoka kwa mtu yuleyule ndani ya muda [windowMs]. */
+    fun findDuplicates(context: Context, windowMs: Long): List<Long> {
+        val lastSeen = HashMap<String, Long>()
+        val dups = ArrayList<Long>()
+        context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+            null, null, "${Telephony.Sms.DATE} ASC"
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val key = Prefs.normalize(c.getString(1) ?: continue) + "\u0000" + sameText(c.getString(2) ?: "")
+                val date = c.getLong(3)
+                val prev = lastSeen[key]
+                if (prev != null && date - prev <= windowMs) dups.add(c.getLong(0))
+                lastSeen[key] = date
+            }
+        }
+        return dups
+    }
+
+    fun deleteMessages(context: Context, ids: List<Long>): Int {
+        if (!isDefaultSmsApp(context)) return 0
+        var n = 0
+        ids.chunked(400).forEach { chunk ->
+            try {
+                n += context.contentResolver.delete(Telephony.Sms.CONTENT_URI,
+                    "${Telephony.Sms._ID} IN (${chunk.joinToString(",")})", null)
+            } catch (_: Exception) { }
+        }
+        return n
+    }
+
     fun markRead(context: Context, threadId: Long) {
         if (!isDefaultSmsApp(context)) return
         val values = ContentValues().apply {

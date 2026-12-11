@@ -65,6 +65,13 @@
         <item>Kubwa</item>
         <item>Kubwa zaidi</item>
     </string-array>
+    <string-array name="dedupe_names">
+        <item>Zima</item>
+        <item>Ujumbe uleule ndani ya dakika 10</item>
+        <item>Ujumbe uleule ndani ya saa 1</item>
+        <item>Ujumbe uleule ndani ya saa 24</item>
+        <item>Ujumbe uleule ndani ya siku 7</item>
+    </string-array>
     <string-array name="language_names">
         <item>English</item>
         <item>Kiswahili</item>

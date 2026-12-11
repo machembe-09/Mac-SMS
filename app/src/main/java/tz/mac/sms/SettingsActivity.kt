@@ -95,6 +95,11 @@ class SettingsActivity : AppCompatActivity() {
                 true
             }
 
+            // ---------- Ujumbe unaojirudia ----------
+            findPreference<Preference>("dedupe_clean")?.setOnPreferenceClickListener {
+                cleanDuplicates(); true
+            }
+
             // ---------- Lugha ----------
             findPreference<ListPreference>(Lang.KEY)?.setOnPreferenceChangeListener { _, v ->
                 Lang.set(ctx, v as String); true
@@ -115,9 +120,44 @@ class SettingsActivity : AppCompatActivity() {
                 if (SmsRepository.isDefaultSmsApp(requireContext())) R.string.default_app_yes
                 else R.string.default_app_no
             )
+            findPreference<Preference>("dedupe_clean")?.summary =
+                getString(R.string.pref_dedupe_clean_summary, Prefs.dedupeBlocked(requireContext()))
             findPreference<Preference>("change_password")?.title = getString(
                 if (Prefs.hasPassword(requireContext())) R.string.change_password else R.string.create_password
             )
+        }
+
+        /** Hutafuta nakala zilizopo, huonyesha idadi, kisha hufuta ukikubali. */
+        private fun cleanDuplicates() {
+            val ctx = requireContext()
+            if (!SmsRepository.isDefaultSmsApp(ctx)) {
+                Toast.makeText(ctx, R.string.need_default, Toast.LENGTH_LONG).show(); return
+            }
+            val window = Prefs.dedupeWindowMs(ctx).takeIf { it > 0 } ?: 86_400_000L
+            Toast.makeText(ctx, R.string.dedupe_searching, Toast.LENGTH_SHORT).show()
+            Thread {
+                val ids = try { SmsRepository.findDuplicates(ctx, window) } catch (_: Exception) { emptyList() }
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    if (ids.isEmpty()) {
+                        Toast.makeText(ctx, R.string.dedupe_none, Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                    androidx.appcompat.app.AlertDialog.Builder(ctx)
+                        .setTitle(getString(R.string.dedupe_found, ids.size))
+                        .setMessage(R.string.dedupe_found_body)
+                        .setPositiveButton(R.string.delete) { _, _ ->
+                            Thread {
+                                val n = SmsRepository.deleteMessages(ctx, ids)
+                                activity?.runOnUiThread {
+                                    Toast.makeText(ctx, getString(R.string.dedupe_deleted, n), Toast.LENGTH_LONG).show()
+                                }
+                            }.start()
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+            }.start()
         }
 
         private fun requestDefaultApp() {

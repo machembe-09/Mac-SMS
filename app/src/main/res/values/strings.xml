@@ -192,4 +192,12 @@
     <string name="pref_language">Language (Lugha)</string>
     <string name="call">Call</string>
     <string name="call_failed">Could not open the phone app.</string>
+    <string name="pref_dedupe">Block repeated messages</string>
+    <string name="pref_dedupe_clean">Remove existing duplicates</string>
+    <string name="pref_dedupe_clean_summary">Repeated messages blocked so far: %1$d</string>
+    <string name="dedupe_searching">Searching for duplicates…</string>
+    <string name="dedupe_none">No duplicate messages found.</string>
+    <string name="dedupe_found">Found %1$d duplicate messages</string>
+    <string name="dedupe_found_body">For each one, the first message is kept and the repeats are deleted permanently.</string>
+    <string name="dedupe_deleted">Deleted %1$d duplicate messages.</string>
 </resources>

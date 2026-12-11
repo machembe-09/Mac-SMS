@@ -65,12 +65,26 @@
         <item>Large</item>
         <item>Larger</item>
     </string-array>
+    <string-array name="dedupe_names">
+        <item>Off</item>
+        <item>Same message within 10 minutes</item>
+        <item>Same message within 1 hour</item>
+        <item>Same message within 24 hours</item>
+        <item>Same message within 7 days</item>
+    </string-array>
     <string-array name="language_names">
         <item>English</item>
         <item>Kiswahili</item>
         <item>Follow phone</item>
     </string-array>
 
+    <string-array name="dedupe_values" translatable="false">
+        <item>0</item>
+        <item>600</item>
+        <item>3600</item>
+        <item>86400</item>
+        <item>604800</item>
+    </string-array>
     <string-array name="font_values" translatable="false">
         <item>sans-serif</item>
         <item>sans-serif-medium</item>

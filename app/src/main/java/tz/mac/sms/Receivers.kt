@@ -22,6 +22,11 @@ class SmsReceiver : BroadcastReceiver() {
         for ((address, pieces) in grouped) {
             if (address.isBlank()) continue
             val body = pieces.joinToString("") { it.displayMessageBody ?: "" }
+            // Ujumbe uleule kutoka kwa mtu yuleyule ndani ya muda uliowekwa: zuia (usihifadhi, usiarifu)
+            val dup = try {
+                SmsRepository.isDuplicate(context, address, body, Prefs.dedupeWindowMs(context))
+            } catch (_: Exception) { false }
+            if (dup) { Prefs.addDedupeBlocked(context); continue }
             val values = ContentValues().apply {
                 put(Telephony.Sms.ADDRESS, address)
                 put(Telephony.Sms.BODY, body)
