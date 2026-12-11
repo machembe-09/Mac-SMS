@@ -199,4 +199,10 @@
     <string name="dedupe_found">Zimepatikana nakala %1$d</string>
     <string name="dedupe_found_body">Kwa kila ujumbe, wa kwanza unabaki na nakala zake zinafutwa kabisa.</string>
     <string name="dedupe_deleted">Nakala %1$d zimefutwa.</string>
+    <string name="new_message_hint">Andika jina au namba</string>
+    <string name="send_to_number">Tuma kwa %1$s</string>
+    <string name="no_contacts">Hakuna aliyepatikana. Andika namba ya simu kumtumia.</string>
+    <string name="contacts_permission">Ruhusu Contacts ili utafute kwa jina. Bado unaweza kuandika namba.</string>
+    <string name="keyboard_numbers">123</string>
+    <string name="keyboard_letters">ABC</string>
 </resources>

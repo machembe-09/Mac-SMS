@@ -200,4 +200,10 @@
     <string name="dedupe_found">Found %1$d duplicate messages</string>
     <string name="dedupe_found_body">For each one, the first message is kept and the repeats are deleted permanently.</string>
     <string name="dedupe_deleted">Deleted %1$d duplicate messages.</string>
+    <string name="new_message_hint">Type a name or number</string>
+    <string name="send_to_number">Send to %1$s</string>
+    <string name="no_contacts">No contacts found. Type a phone number to send to it.</string>
+    <string name="contacts_permission">Allow Contacts so you can search by name. You can still type a number.</string>
+    <string name="keyboard_numbers">123</string>
+    <string name="keyboard_letters">ABC</string>
 </resources>

@@ -77,7 +77,9 @@ class MainActivity : AppCompatActivity() {
         setupSwipe()
 
         findViewById<Button>(R.id.makeDefaultButton).setOnClickListener { requestDefaultApp() }
-        findViewById<FloatingActionButton>(R.id.newMessageFab).setOnClickListener { newMessageDialog() }
+        findViewById<FloatingActionButton>(R.id.newMessageFab).setOnClickListener {
+            startActivity(Intent(this, NewMessageActivity::class.java))
+        }
 
         askPermissions()
     }

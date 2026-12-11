@@ -47,7 +47,10 @@ class PrivateActivity : AppCompatActivity() {
         val list = findViewById<RecyclerView>(R.id.threadList)
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
-        findViewById<FloatingActionButton>(R.id.addFab).setOnClickListener { addNumberDialog() }
+        findViewById<FloatingActionButton>(R.id.addFab).setOnClickListener {
+            startActivity(Intent(this, NewMessageActivity::class.java)
+                .putExtra(NewMessageActivity.EXTRA_FOR_PRIVATE, true))
+        }
     }
 
     override fun onResume() {
