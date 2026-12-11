@@ -104,10 +104,20 @@ class ConversationActivity : AppCompatActivity() {
         address = i.getStringExtra(EXTRA_ADDRESS) ?: ""
         threadId = i.getLongExtra(EXTRA_THREAD_ID, -1L)
 
+        // Kiungo kama "sms:+255712345678?body=Habari" (app ya mauzo, kivinjari, WhatsApp n.k.)
+        var bodyFromLink: String? = null
         if (address.isEmpty() && i.data != null) {
-            address = (i.data?.schemeSpecificPart ?: "").substringBefore('?').trim()
+            val ssp = i.data?.schemeSpecificPart ?: ""
+            address = ssp.substringBefore('?').trim().trimStart('/')
+                .split(',', ';').firstOrNull()?.trim() ?: ""
+            if (ssp.contains('?')) {
+                bodyFromLink = ssp.substringAfter('?').split('&')
+                    .firstOrNull { it.startsWith("body=", ignoreCase = true) }
+                    ?.substringAfter('=')
+                    ?.let { try { java.net.URLDecoder.decode(it.replace("+", "%2B"), "UTF-8") } catch (_: Exception) { it } }
+            }
         }
-        val prefill = i.getStringExtra("sms_body") ?: i.getStringExtra(Intent.EXTRA_TEXT)
+        val prefill = i.getStringExtra("sms_body") ?: i.getStringExtra(Intent.EXTRA_TEXT) ?: bodyFromLink
         if (!prefill.isNullOrEmpty() && input.text.isEmpty()) input.setText(prefill)
 
         isPrivate = address.isNotEmpty() && Prefs.isPrivate(this, address)
