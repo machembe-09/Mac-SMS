@@ -206,4 +206,6 @@
     <string name="contacts_permission">Allow Contacts so you can search by name. You can still type a number.</string>
     <string name="keyboard_numbers">123</string>
     <string name="keyboard_letters">ABC</string>
+    <string name="add_contact">Save contact</string>
+    <string name="add_contact_failed">Could not open Contacts.</string>
 </resources>

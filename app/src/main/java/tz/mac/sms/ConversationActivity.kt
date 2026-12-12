@@ -51,6 +51,13 @@ class ConversationActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
 
     // Ruhusa ya kupiga simu moja kwa moja; ikikataliwa, simu inafunguka na namba tayari
+    // Baada ya kuhifadhi kwenye Contacts: jina jipya lionekane papo hapo
+    private val addContact =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
+            SmsRepository.clearNameCache()
+            updateTitle()
+        }
+
     private val callPermission =
         registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
             if (ok) callNow() else dialFallback()
@@ -136,9 +143,7 @@ class ConversationActivity : AppCompatActivity() {
         if (threadId < 0 && address.isNotEmpty()) {
             threadId = SmsRepository.threadIdFor(this, address)
         }
-        title = if (address.isNotEmpty()) SmsRepository.contactName(this, address) else getString(R.string.app_name)
-        supportActionBar?.subtitle = if (title != address) address else null
-        invalidateOptionsMenu()
+        updateTitle()
         return true
     }
 
@@ -322,6 +327,7 @@ class ConversationActivity : AppCompatActivity() {
         menuInflater.inflate(R.menu.conversation_menu, menu)
         // Majina kama "AirtelMoney" hayawezi kupigiwa simu
         menu.findItem(R.id.action_call)?.isVisible = canCall()
+        menu.findItem(R.id.action_add_contact)?.isVisible = isUnknownNumber()
         Look.tintMenu(this, menu)
         return true
     }
@@ -329,7 +335,27 @@ class ConversationActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
         if (item.itemId == R.id.action_call) { startCall(); return true }
+        if (item.itemId == R.id.action_add_contact) { saveContact(); return true }
         return super.onOptionsItemSelected(item)
+    }
+
+    private fun updateTitle() {
+        title = if (address.isNotEmpty()) SmsRepository.contactName(this, address) else getString(R.string.app_name)
+        supportActionBar?.subtitle = if (title != address) address else null
+        invalidateOptionsMenu()
+    }
+
+    /** Namba bila jina: inaweza kuhifadhiwa kwenye Contacts. */
+    private fun isUnknownNumber() = canCall() && SmsRepository.contactName(this, address) == address
+
+    private fun saveContact() {
+        val i = Intent(android.provider.ContactsContract.Intents.Insert.ACTION)
+            .setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE)
+            .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, address)
+            .putExtra("finishActivityOnSaveCompleted", true)
+        try { addContact.launch(i) } catch (_: Exception) {
+            Toast.makeText(this, R.string.add_contact_failed, Toast.LENGTH_SHORT).show()
+        }
     }
 
     // ---------- Kupiga simu ----------

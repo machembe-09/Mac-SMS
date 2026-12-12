@@ -207,16 +207,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun threadOptions(t: Conversation) {
-        val options = arrayOf(getString(R.string.move_to_private), getString(R.string.delete_conversation))
+        val unknown = t.name == t.address && t.address.none { it.isLetter() } && !t.address.contains(",")
+        val options = mutableListOf(getString(R.string.move_to_private), getString(R.string.delete_conversation))
+        if (unknown) options.add(0, getString(R.string.add_contact))
         AlertDialog.Builder(this)
             .setTitle(t.name)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> moveToPrivate(t.address)
-                    1 -> confirmDelete(t)
+            .setItems(options.toTypedArray()) { _, which ->
+                when (options[which]) {
+                    getString(R.string.add_contact) -> saveContact(t.address)
+                    getString(R.string.move_to_private) -> moveToPrivate(t.address)
+                    else -> confirmDelete(t)
                 }
             }
             .show()
+    }
+
+    private val addContact =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            SmsRepository.clearNameCache(); load()
+        }
+
+    private fun saveContact(address: String) {
+        val i = Intent(android.provider.ContactsContract.Intents.Insert.ACTION)
+            .setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE)
+            .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, address)
+            .putExtra("finishActivityOnSaveCompleted", true)
+        try { addContact.launch(i) } catch (_: Exception) {
+            Toast.makeText(this, R.string.add_contact_failed, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun moveToPrivate(address: String) {

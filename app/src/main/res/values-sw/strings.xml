@@ -205,4 +205,6 @@
     <string name="contacts_permission">Ruhusu Contacts ili utafute kwa jina. Bado unaweza kuandika namba.</string>
     <string name="keyboard_numbers">123</string>
     <string name="keyboard_letters">ABC</string>
+    <string name="add_contact">Hifadhi namba</string>
+    <string name="add_contact_failed">Imeshindikana kufungua Contacts.</string>
 </resources>
