@@ -38,6 +38,9 @@ class SettingsActivity : AppCompatActivity() {
             val ctx = requireContext()
 
             // ---------- Ujumbe ----------
+            findPreference<Preference>("relay")?.setOnPreferenceClickListener {
+                startActivity(Intent(ctx, RelayActivity::class.java)); true
+            }
             findPreference<Preference>("default_app")?.setOnPreferenceClickListener {
                 requestDefaultApp(); true
             }

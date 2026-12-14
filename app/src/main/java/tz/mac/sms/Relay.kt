@@ -1,0 +1,86 @@
+package tz.mac.sms
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** SMS za kampuni: hupokea ujumbe kutoka Machembe POS (foleni ya seva) na kuutuma kwa SIM ya simu hii. */
+object Relay {
+    private const val SBU = "https://tajxjovqsagjxdxrdjrm.supabase.co"
+    private const val SBK = "sb_publishable_2g_gKeXCe6QpETo6jmi4Uw_ti7vnrTO"
+    private const val EM = "@machembe.app"
+    private const val FILE = "relay_prefs"
+
+    private fun sp(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    fun on(c: Context) = sp(c).getBoolean("on", false)
+    fun user(c: Context) = sp(c).getString("user", "") ?: ""
+    fun pass(c: Context) = sp(c).getString("pass", "") ?: ""
+    fun sent(c: Context) = sp(c).getInt("sent", 0)
+    fun status(c: Context) = sp(c).getString("status", "Haijaanza") ?: ""
+    fun save(c: Context, on: Boolean, user: String, pass: String) =
+        sp(c).edit().putBoolean("on", on).putString("user", user.trim().lowercase()).putString("pass", pass).apply()
+    fun setStatus(c: Context, s: String) =
+        sp(c).edit().putString("status", s + " (" + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + ")").apply()
+    private fun addSent(c: Context) = sp(c).edit().putInt("sent", sent(c) + 1).apply()
+
+    private var token: String? = null
+    private fun utcNow(): String = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
+        .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
+
+    private fun http(method: String, path: String, body: String?, auth: Boolean, prefer: String? = null): Pair<Int, String> {
+        val h = URL(SBU + path).openConnection() as HttpURLConnection
+        h.requestMethod = method
+        h.connectTimeout = 15000; h.readTimeout = 20000
+        h.setRequestProperty("apikey", SBK)
+        h.setRequestProperty("Content-Type", "application/json")
+        if (auth && token != null) h.setRequestProperty("Authorization", "Bearer $token")
+        if (prefer != null) h.setRequestProperty("Prefer", prefer)
+        if (body != null) { h.doOutput = true; h.outputStream.use { it.write(body.toByteArray()) } }
+        val code = h.responseCode
+        val txt = (if (code in 200..299) h.inputStream else h.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+        return code to txt
+    }
+
+    private fun login(c: Context): Boolean {
+        val b = JSONObject().put("email", user(c) + EM).put("password", pass(c)).toString()
+        val (code, t) = http("POST", "/auth/v1/token?grant_type=password", b, false)
+        if (code !in 200..299) { token = null; return false }
+        token = JSONObject(t).optString("access_token").ifEmpty { null }
+        return token != null
+    }
+
+    /** Duru moja: huchukua ujumbe unaosubiri na kuutuma. Hurudisha idadi iliyotumwa. */
+    fun poll(c: Context): Int {
+        if (token == null && !login(c)) { setStatus(c, "Imeshindwa kuingia: angalia username/password"); return 0 }
+        var r = http("GET", "/rest/v1/sms_queue?status=eq.pending&order=created_at.asc&limit=20&select=id,to_num,body", null, true)
+        if (r.first == 401) { token = null; if (!login(c)) { setStatus(c, "Imeshindwa kuingia"); return 0 }
+            r = http("GET", "/rest/v1/sms_queue?status=eq.pending&order=created_at.asc&limit=20&select=id,to_num,body", null, true) }
+        if (r.first !in 200..299) { setStatus(c, "Seva: HTTP ${r.first}"); return 0 }
+        val arr = JSONArray(r.second)
+        if (arr.length() == 0) { setStatus(c, "Inasubiri ujumbe"); return 0 }
+        val ok = androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.SEND_SMS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!ok) { setStatus(c, "Hakuna ruhusa ya kutuma SMS"); return 0 }
+        var n = 0
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i); val id = o.getString("id")
+            // Dai ujumbe (ili usitumwe mara mbili)
+            val cl = http("PATCH", "/rest/v1/sms_queue?id=eq.$id&status=eq.pending", """{"status":"sending"}""", true, "return=representation")
+            if (cl.first !in 200..299 || JSONArray(cl.second).length() == 0) continue
+            try {
+                SmsSender.send(c, o.getString("to_num"), o.getString("body"), null)
+                http("PATCH", "/rest/v1/sms_queue?id=eq.$id",
+                    JSONObject().put("status", "sent").put("sent_at", utcNow()).toString(), true)
+                addSent(c); n++
+            } catch (e: Exception) {
+                http("PATCH", "/rest/v1/sms_queue?id=eq.$id",
+                    JSONObject().put("status", "failed").put("err", (e.message ?: "kosa").take(200)).toString(), true)
+            }
+            Thread.sleep(1500)
+        }
+        setStatus(c, "Imetuma $n ujumbe")
+        return n
+    }
+}

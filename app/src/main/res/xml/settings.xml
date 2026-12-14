@@ -26,6 +26,8 @@
 
     <!-- ================= UJUMBE ================= -->
     <PreferenceCategory app:title="@string/cat_messages">
+        <Preference app:key="relay" app:title="SMS za kampuni (Machembe POS)"
+            app:summary="Tuma SMS za wafanyakazi kupitia SIM ya simu hii" />
         <Preference app:key="default_app" app:title="@string/pref_default_app"
             app:icon="@drawable/ic_set_default" />
         <SwitchPreferenceCompat app:key="delivery_reports" app:defaultValue="false"
