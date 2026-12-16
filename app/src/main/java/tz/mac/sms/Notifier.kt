@@ -65,14 +65,16 @@ object Notifier {
 
         // Ujumbe wa Private: arifa inafungua orodha ya ujumbe wa kawaida tu (bila nenosiri wala mazungumzo).
         // Private inaingiwa kwa ⋮ → Private peke yake.
+        // Ujumbe wa Private: kuigusa arifa hakufungui chochote — arifa inaondoka na simu inarudi home.
         val open = (if (isPrivate)
-            Intent(context, MainActivity::class.java)
+            Intent(context, DismissActivity::class.java)
         else
             Intent(context, ConversationActivity::class.java)
                 .putExtra(ConversationActivity.EXTRA_THREAD_ID, threadId)
                 .putExtra(ConversationActivity.EXTRA_ADDRESS, address)
         ).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = if (isPrivate) Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                    else Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pi = PendingIntent.getActivity(
             context, threadId.toInt(), open,

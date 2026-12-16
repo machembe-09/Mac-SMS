@@ -91,6 +91,10 @@
         <activity android:name=".LockActivity" android:exported="false"
             android:excludeFromRecents="true" android:windowSoftInputMode="stateVisible" />
         <activity android:name=".PrivateActivity" android:exported="false" />
+        <!-- Arifa ya Private ikiguswa: rudi home bila kufungua app -->
+        <activity android:name=".DismissActivity" android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" />
 
         <!-- Lugha ya app inahifadhiwa hata kwenye Android za zamani -->
         <service
