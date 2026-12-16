@@ -17,6 +17,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Kuthibitisha ufunguo wa Mac-Call inapouliza kuhusu namba za Private -->
+    <queries>
+        <package android:name="tz.mac.call" />
+    </queries>
+
     <application
         android:name=".MacSmsApp"
         android:localeConfig="@xml/locales_config"
@@ -96,6 +101,12 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+
+        <!-- Mac-Call inauliza hapa kama namba iko Private (inajibiwa Mac-Call peke yake) -->
+        <provider
+            android:name=".PrivateCheckProvider"
+            android:authorities="tz.mac.sms.privatecheck"
+            android:exported="true" />
 
         <!-- Kutuma faili la app kwa simu nyingine -->
         <provider
