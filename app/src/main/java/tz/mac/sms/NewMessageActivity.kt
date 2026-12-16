@@ -174,10 +174,9 @@ class NewMessageActivity : AppCompatActivity() {
         val address = number.trim()
         if (address.isEmpty()) return
         if (forPrivate) Prefs.addPrivate(this, address)
-        val target = if (Prefs.isPrivate(this, address) && !PrivateLock.isUnlocked())
-            Intent(this, LockActivity::class.java).putExtra(LockActivity.EXTRA_TARGET, LockActivity.TARGET_CONVERSATION)
-        else Intent(this, ConversationActivity::class.java)
-        startActivity(target
+        // Namba ya Private (Private ikiwa imefungwa): rudi kwenye orodha ya kawaida bila kuifungua
+        if (Prefs.isPrivate(this, address) && !PrivateLock.isUnlocked()) { finish(); return }
+        startActivity(Intent(this, ConversationActivity::class.java)
             .putExtra(ConversationActivity.EXTRA_THREAD_ID, -1L)
             .putExtra(ConversationActivity.EXTRA_ADDRESS, address))
         finish()

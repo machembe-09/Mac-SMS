@@ -63,15 +63,15 @@ object Notifier {
         val threadId = SmsRepository.threadIdFor(context, address)
         val isPrivate = Prefs.isPrivate(context, address)
 
-        // Ujumbe wa Private: unafunguliwa kupitia skrini ya nenosiri
+        // Ujumbe wa Private: arifa inafungua orodha ya ujumbe wa kawaida tu (bila nenosiri wala mazungumzo).
+        // Private inaingiwa kwa ⋮ → Private peke yake.
         val open = (if (isPrivate)
-            Intent(context, LockActivity::class.java)
-                .putExtra(LockActivity.EXTRA_TARGET, LockActivity.TARGET_CONVERSATION)
+            Intent(context, MainActivity::class.java)
         else
             Intent(context, ConversationActivity::class.java)
+                .putExtra(ConversationActivity.EXTRA_THREAD_ID, threadId)
+                .putExtra(ConversationActivity.EXTRA_ADDRESS, address)
         ).apply {
-            putExtra(ConversationActivity.EXTRA_THREAD_ID, threadId)
-            putExtra(ConversationActivity.EXTRA_ADDRESS, address)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pi = PendingIntent.getActivity(

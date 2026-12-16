@@ -129,11 +129,9 @@ class ConversationActivity : AppCompatActivity() {
 
         isPrivate = address.isNotEmpty() && Prefs.isPrivate(this, address)
         if (isPrivate && !PrivateLock.isUnlocked()) {
-            startActivity(Intent(this, LockActivity::class.java)
-                .putExtra(LockActivity.EXTRA_TARGET, LockActivity.TARGET_CONVERSATION)
-                .putExtra(EXTRA_THREAD_ID, threadId)
-                .putExtra(EXTRA_ADDRESS, address))
-            finish()
+            // Namba ya Private ikifunguliwa kutoka nje (arifa, Phonebook, Call logs, app nyingine):
+            // peleka kwenye ujumbe wa kawaida tu — bila kufungua mazungumzo wala kuomba nenosiri
+            goToNormalList()
             return false
         }
         if (isPrivate) {
@@ -177,12 +175,8 @@ class ConversationActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (isPrivate && !PrivateLock.isUnlocked()) {
-            // Muda umeisha — funga mazungumzo ya siri
-            startActivity(Intent(this, LockActivity::class.java)
-                .putExtra(LockActivity.EXTRA_TARGET, LockActivity.TARGET_CONVERSATION)
-                .putExtra(EXTRA_THREAD_ID, threadId)
-                .putExtra(EXTRA_ADDRESS, address))
-            finish()
+            // Muda wa Private umeisha: rudi kwenye ujumbe wa kawaida (Private inafunguliwa kwa ⋮ → Private tu)
+            goToNormalList()
             return
         }
         applyInputSettings()
@@ -337,6 +331,12 @@ class ConversationActivity : AppCompatActivity() {
         if (item.itemId == R.id.action_call) { startCall(); return true }
         if (item.itemId == R.id.action_add_contact) { saveContact(); return true }
         return super.onOptionsItemSelected(item)
+    }
+
+    private fun goToNormalList() {
+        startActivity(Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
     }
 
     private fun updateTitle() {
