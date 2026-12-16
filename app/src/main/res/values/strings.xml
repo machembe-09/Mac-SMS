@@ -209,4 +209,5 @@
     <string name="add_contact">Save contact</string>
     <string name="add_contact_failed">Could not open Contacts.</string>
     <string name="declined_call_note">📵 Declined call · %1$s</string>
+    <string name="missed_call_note">📵 Missed call · %1$s</string>
 </resources>

@@ -208,4 +208,5 @@
     <string name="add_contact">Hifadhi namba</string>
     <string name="add_contact_failed">Imeshindikana kufungua Contacts.</string>
     <string name="declined_call_note">📵 Simu uliyoikata · %1$s</string>
+    <string name="missed_call_note">📵 Simu uliyoikosa · %1$s</string>
 </resources>
