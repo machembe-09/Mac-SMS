@@ -61,7 +61,23 @@ class PrivateCheckProvider : ContentProvider() {
     } catch (_: Exception) { null }
 
     override fun getType(uri: Uri): String? = null
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    /**
+     * Mac-Call inaripoti simu ya namba ya Private uliyoikata: inawekwa kama kumbukumbu
+     * kwenye mazungumzo ya Private ya namba hiyo (haitumwi kama SMS kwa mtu huyo).
+     * content://tz.mac.sms.privatecheck/declined  values: n = namba, date = muda
+     */
+    override fun insert(uri: Uri, values: ContentValues?): Uri? {
+        val ctx = context ?: return null
+        if (uri.lastPathSegment != "declined" || !allowed(ctx)) return null
+        val n = values?.getAsString("n")?.takeIf { it.isNotBlank() } ?: return null
+        if (!Prefs.isPrivate(ctx, n)) return null
+        val date = values.getAsLong("date") ?: System.currentTimeMillis()
+        val l = Lang.localized(ctx)
+        val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(date))
+        PrivateStore.insert(ctx, n, l.getString(R.string.declined_call_note, time), date,
+            android.provider.Telephony.Sms.MESSAGE_TYPE_INBOX, read = false)
+        return uri
+    }
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
 }
