@@ -77,6 +77,7 @@ object SmsRepository {
 
         val privateSet = Prefs.privateNumbers(context)
         val wantPrivate = filter == Filter.PRIVATE
+        val migrated = PrivateStore.migrated(context)
         val names = contactMap(context)
         val out = ArrayList<Conversation>()
 
@@ -90,7 +91,9 @@ object SmsRepository {
                 val address = ids.mapNotNull { addrById[it] }.joinToString(", ")
                 if (address.isEmpty()) continue
                 val isPriv = privateSet.contains(Prefs.normalize(address))
-                if (isPriv != wantPrivate) continue
+                // Ujumbe wa Private uko kwenye PrivateStore; hapa kuna wa kawaida tu (baada ya kuhamisha)
+                if (!migrated && isPriv != wantPrivate) continue
+                if (migrated && wantPrivate) continue
                 val tid = c.getLong(0)
                 out.add(Conversation(tid, address, nameFrom(names, address), c.getString(4) ?: "",
                     c.getLong(1), unread[tid] ?: 0))
@@ -114,7 +117,8 @@ object SmsRepository {
             while (c.moveToNext()) {
                 val tid = c.getLong(0)
                 val address = c.getString(1) ?: continue
-                if (privateSet.contains(Prefs.normalize(address)) != (filter == Filter.PRIVATE)) continue
+                if (!PrivateStore.migrated(context) &&
+                    privateSet.contains(Prefs.normalize(address)) != (filter == Filter.PRIVATE)) continue
                 if (c.getInt(4) == 0 && c.getInt(5) == Telephony.Sms.MESSAGE_TYPE_INBOX)
                     unreadCount[tid] = (unreadCount[tid] ?: 0) + 1
                 if (!result.containsKey(tid)) {
@@ -197,7 +201,7 @@ object SmsRepository {
         )?.use { c ->
             while (c.moveToNext() && out.size < limit) {
                 val address = c.getString(1) ?: continue
-                if (Prefs.isPrivate(context, address)) continue
+                if (!PrivateStore.migrated(context) && Prefs.isPrivate(context, address)) continue
                 out.add(SearchResult(c.getLong(0), address, contactName(context, address),
                     c.getString(2) ?: "", c.getLong(3)))
             }

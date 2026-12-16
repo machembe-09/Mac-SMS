@@ -173,12 +173,17 @@ class NewMessageActivity : AppCompatActivity() {
     private fun open(number: String) {
         val address = number.trim()
         if (address.isEmpty()) return
-        if (forPrivate) Prefs.addPrivate(this, address)
-        // Namba ya Private (Private ikiwa imefungwa): rudi kwenye orodha ya kawaida bila kuifungua
-        if (Prefs.isPrivate(this, address) && !PrivateLock.isUnlocked()) { finish(); return }
+        if (forPrivate) {
+            // Kutoka ndani ya Private: ongeza namba na ufungue mazungumzo yake ya Private
+            Prefs.addPrivate(this, address)
+            val ctx = applicationContext
+            Thread { PrivateStore.moveToPrivate(ctx, address) }.start()
+        }
+        // Vinginevyo (hata kama namba iko Private) yanafunguka mazungumzo ya KAWAIDA
         startActivity(Intent(this, ConversationActivity::class.java)
             .putExtra(ConversationActivity.EXTRA_THREAD_ID, -1L)
-            .putExtra(ConversationActivity.EXTRA_ADDRESS, address))
+            .putExtra(ConversationActivity.EXTRA_ADDRESS, address)
+            .putExtra(ConversationActivity.EXTRA_PRIVATE_MODE, forPrivate))
         finish()
     }
 

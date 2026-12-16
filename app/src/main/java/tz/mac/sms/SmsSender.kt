@@ -16,14 +16,20 @@ object SmsSender {
      * Hutuma SMS kupitia SIM iliyochaguliwa (subId), au SIM ya chaguo-msingi kama ni null.
      * Ujumbe mrefu hugawanywa kiotomatiki.
      */
-    fun send(context: Context, address: String, body: String, subId: Int? = null) {
+    /** privateMode = true: ujumbe unahifadhiwa kwenye Private (ndani ya app), siyo kwenye hifadhi ya simu. */
+    fun send(context: Context, address: String, body: String, subId: Int? = null, privateMode: Boolean = false) {
         val text = body.trim()
         if (address.isBlank() || text.isEmpty()) return
         val sim = subId ?: SimHelper.preferredSim(context)?.subId
         val wantReport = Prefs.deliveryReports(context)
 
         var savedUri: Uri? = null
-        if (SmsRepository.isDefaultSmsApp(context)) {
+        if (privateMode) {
+            val id = PrivateStore.insert(context, address, text, System.currentTimeMillis(),
+                Telephony.Sms.MESSAGE_TYPE_OUTBOX, read = true,
+                status = if (wantReport) Telephony.Sms.STATUS_PENDING else -1, subId = sim ?: -1)
+            savedUri = Uri.parse(PrivateStore.uriFor(id))
+        } else if (SmsRepository.isDefaultSmsApp(context)) {
             val values = ContentValues().apply {
                 put(Telephony.Sms.ADDRESS, address)
                 put(Telephony.Sms.BODY, text)

@@ -164,6 +164,7 @@ class MainActivity : AppCompatActivity() {
         loading = true
         io.execute {
             val threads = try {
+                PrivateStore.migrateIfNeeded(this)
                 SmsRepository.getThreads(this, Filter.NORMAL)
             } catch (_: SecurityException) { emptyList() }
             main.post {
@@ -245,9 +246,17 @@ class MainActivity : AppCompatActivity() {
                 .putExtra(LockActivity.EXTRA_ADD_PRIVATE, address))
             return
         }
-        Prefs.addPrivate(this, address)
-        Toast.makeText(this, R.string.moved_to_private, Toast.LENGTH_SHORT).show()
-        load()
+        if (!SmsRepository.isDefaultSmsApp(this)) {
+            Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show(); return
+        }
+        io.execute {
+            // Namba inaingia Private na ujumbe wake wa zamani unahamia Private
+            PrivateStore.makePrivate(this, address)
+            main.post {
+                Toast.makeText(this, R.string.moved_to_private, Toast.LENGTH_SHORT).show()
+                load()
+            }
+        }
     }
 
     /** Rangi na mandharinyuma kutoka Mapambo. */

@@ -174,7 +174,10 @@ class LockActivity : AppCompatActivity() {
 
     /** Hufungua kile kilichoombwa baada ya nenosiri sahihi. */
     private fun proceed() {
-        intent.getStringExtra(EXTRA_ADD_PRIVATE)?.let { Prefs.addPrivate(this, it) }
+        intent.getStringExtra(EXTRA_ADD_PRIVATE)?.let { a ->
+            Prefs.addPrivate(this, a)
+            Thread { PrivateStore.moveToPrivate(applicationContext, a) }.start()
+        }
         when (intent.getIntExtra(EXTRA_TARGET, TARGET_PRIVATE_LIST)) {
             // Nenosiri la sasa limethibitishwa: sasa weka jipya
             TARGET_CHANGE_PASSWORD -> startActivity(
@@ -205,7 +208,8 @@ class LockActivity : AppCompatActivity() {
             .setPositiveButton(R.string.forgot_confirm) { _, _ ->
                 Thread {
                     try {
-                        SmsRepository.getThreads(this, Filter.PRIVATE).forEach {
+                        PrivateStore.clearAll(this)
+                        if (!PrivateStore.migrated(this)) SmsRepository.getThreads(this, Filter.PRIVATE).forEach {
                             SmsRepository.deleteThread(this, it.threadId)
                         }
                     } catch (_: Exception) { }

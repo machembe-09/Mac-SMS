@@ -36,6 +36,8 @@ class ConversationActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_THREAD_ID = "thread_id"
         const val EXTRA_ADDRESS = "address"
+        /** true = mazungumzo ya Private (kutoka ⋮ → Private tu). Vinginevyo ni ya kawaida. */
+        const val EXTRA_PRIVATE_MODE = "private_mode"
     }
 
     private var threadId = -1L
@@ -65,6 +67,9 @@ class ConversationActivity : AppCompatActivity() {
     private val main = Handler(Looper.getMainLooper())
 
     private val reload = Runnable { load() }
+    private val privateListener: () -> Unit = {
+        main.removeCallbacks(reload); main.postDelayed(reload, 150)
+    }
     private val observer = object : ContentObserver(main) {
         override fun onChange(selfChange: Boolean) {
             main.removeCallbacks(reload)
@@ -127,10 +132,12 @@ class ConversationActivity : AppCompatActivity() {
         val prefill = i.getStringExtra("sms_body") ?: i.getStringExtra(Intent.EXTRA_TEXT) ?: bodyFromLink
         if (!prefill.isNullOrEmpty() && input.text.isEmpty()) input.setText(prefill)
 
-        isPrivate = address.isNotEmpty() && Prefs.isPrivate(this, address)
+        // Hali ya Private inapatikana TU ikifunguliwa kutoka ndani ya Private (⋮ → Private).
+        // Namba ya Private ikifunguliwa kutoka nje (Phonebook, Call logs, app nyingine) inaonyesha
+        // mazungumzo yake ya KAWAIDA tu, bila nenosiri na bila ujumbe wa Private.
+        isPrivate = i.getBooleanExtra(EXTRA_PRIVATE_MODE, false) &&
+            address.isNotEmpty() && Prefs.isPrivate(this, address)
         if (isPrivate && !PrivateLock.isUnlocked()) {
-            // Namba ya Private ikifunguliwa kutoka nje (arifa, Phonebook, Call logs, app nyingine):
-            // peleka kwenye ujumbe wa kawaida tu — bila kufungua mazungumzo wala kuomba nenosiri
             goToNormalList()
             return false
         }
@@ -138,7 +145,7 @@ class ConversationActivity : AppCompatActivity() {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
 
-        if (threadId < 0 && address.isNotEmpty()) {
+        if (!isPrivate && threadId < 0 && address.isNotEmpty()) {
             threadId = SmsRepository.threadIdFor(this, address)
         }
         updateTitle()
@@ -180,7 +187,8 @@ class ConversationActivity : AppCompatActivity() {
             return
         }
         applyInputSettings()
-        contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
+        if (isPrivate) PrivateStore.addListener(privateListener)
+        else contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
         load()
     }
 
@@ -235,6 +243,7 @@ class ConversationActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         try { contentResolver.unregisterContentObserver(observer) } catch (_: Exception) { }
+        PrivateStore.removeListener(privateListener)
     }
 
     // Ujumbe 300 wa mwisho kwanza; ukisogeza juu kabisa, 300 zaidi zinapakiwa
@@ -243,12 +252,17 @@ class ConversationActivity : AppCompatActivity() {
     private var hasMore = false
 
     private fun load(keepPosition: Boolean = false) {
-        if (threadId < 0) return
-        val tid = threadId
+        val priv = isPrivate
+        if (!priv && threadId < 0) return
+        val tid0 = threadId
+        val addr = address
         val limit = pageLimit
         io.execute {
-            val msgs = try { SmsRepository.getMessages(this, tid, limit) } catch (_: SecurityException) { emptyList() }
-            SmsRepository.markRead(this, tid)
+            val tid = if (priv) SmsRepository.threadIdFor(this, addr) else tid0
+            val msgs = try {
+                if (priv) PrivateStore.messages(this, addr, limit) else SmsRepository.getMessages(this, tid, limit)
+            } catch (_: SecurityException) { emptyList() }
+            if (priv) PrivateStore.markRead(this, addr) else SmsRepository.markRead(this, tid)
             main.post {
                 val before = adapter.itemCount
                 val lm = list.layoutManager as LinearLayoutManager
@@ -294,8 +308,12 @@ class ConversationActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.no_send_permission, Toast.LENGTH_LONG).show()
             return
         }
+        // Bila kuwa app ya msingi, Android ingeuhifadhi ujumbe wa Private kwenye hifadhi ya simu
+        if (isPrivate && !SmsRepository.isDefaultSmsApp(this)) {
+            Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show(); return
+        }
         try {
-            SmsSender.send(this, address, text, selectedSim?.subId)
+            SmsSender.send(this, address, text, selectedSim?.subId, privateMode = isPrivate)
             input.setText("")
             if (!SmsRepository.isDefaultSmsApp(this)) {
                 Toast.makeText(this, R.string.sent_not_default, Toast.LENGTH_SHORT).show()
@@ -435,8 +453,9 @@ class ConversationActivity : AppCompatActivity() {
             Bind.message(h.row, h.bubble, h.body, h.meta, m.isIncoming, failed)
             if (failed) {
                 h.itemView.setOnClickListener {
-                    SmsSender.deleteMessage(this@ConversationActivity, m.id)
-                    SmsSender.send(this@ConversationActivity, address, m.body, selectedSim?.subId)
+                    if (isPrivate) PrivateStore.delete(this@ConversationActivity, m.id)
+                    else SmsSender.deleteMessage(this@ConversationActivity, m.id)
+                    SmsSender.send(this@ConversationActivity, address, m.body, selectedSim?.subId, privateMode = isPrivate)
                     Toast.makeText(this@ConversationActivity, R.string.resending, Toast.LENGTH_SHORT).show()
                 }
             } else {

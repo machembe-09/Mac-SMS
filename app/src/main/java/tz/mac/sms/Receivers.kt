@@ -23,10 +23,21 @@ class SmsReceiver : BroadcastReceiver() {
             if (address.isBlank()) continue
             val body = pieces.joinToString("") { it.displayMessageBody ?: "" }
             // Ujumbe uleule kutoka kwa mtu yuleyule ndani ya muda uliowekwa: zuia (usihifadhi, usiarifu)
+            val window = Prefs.dedupeWindowMs(context)
             val dup = try {
-                SmsRepository.isDuplicate(context, address, body, Prefs.dedupeWindowMs(context))
+                SmsRepository.isDuplicate(context, address, body, window) ||
+                    PrivateStore.isDuplicate(context, address, body, window)
             } catch (_: Exception) { false }
             if (dup) { Prefs.addDedupeBlocked(context); continue }
+
+            // Namba ya Private: ujumbe unaenda Private, isipokuwa kama ni jibu ndani ya dakika 5
+            // baada ya wewe kumtumia ujumbe wa KAWAIDA.
+            if (PrivateStore.incomingGoesToPrivate(context, address)) {
+                PrivateStore.insert(context, address, body, System.currentTimeMillis(),
+                    Telephony.Sms.MESSAGE_TYPE_INBOX, read = false)
+                Notifier.showIncoming(context, address, body)
+                continue
+            }
             val values = ContentValues().apply {
                 put(Telephony.Sms.ADDRESS, address)
                 put(Telephony.Sms.BODY, body)
@@ -50,6 +61,7 @@ class SmsStatusReceiver : BroadcastReceiver() {
         val uriString = intent.getStringExtra(SmsSender.EXTRA_MESSAGE_URI) ?: return
         val newType = if (resultCode == Activity.RESULT_OK)
             Telephony.Sms.MESSAGE_TYPE_SENT else Telephony.Sms.MESSAGE_TYPE_FAILED
+        PrivateStore.idFrom(uriString)?.let { PrivateStore.setType(context, it, newType); return }
         val values = ContentValues().apply { put(Telephony.Sms.TYPE, newType) }
         try {
             context.contentResolver.update(Uri.parse(uriString), values, null, null)
@@ -74,6 +86,7 @@ class SmsDeliveryReceiver : BroadcastReceiver() {
                 }
             } catch (_: Exception) { }
         }
+        PrivateStore.idFrom(uriString)?.let { PrivateStore.setStatus(context, it, status); return }
         val values = ContentValues().apply { put(Telephony.Sms.STATUS, status) }
         try {
             context.contentResolver.update(Uri.parse(uriString), values, null, null)

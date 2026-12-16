@@ -65,13 +65,15 @@ class PrivateActivity : AppCompatActivity() {
         Look.styleBars(this)
         findViewById<View>(android.R.id.content).background = Look.background(this, chat = false)
         emptyText.setTextColor(Look.palette(this).summary)
-        contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
+        PrivateStore.addListener(storeListener)
         load()
     }
 
+    private val storeListener: () -> Unit = { main.post { load() } }
+
     override fun onPause() {
         super.onPause()
-        try { contentResolver.unregisterContentObserver(observer) } catch (_: Exception) { }
+        PrivateStore.removeListener(storeListener)
     }
 
     override fun onUserInteraction() {
@@ -99,8 +101,9 @@ class PrivateActivity : AppCompatActivity() {
     private fun load() {
         io.execute {
             val threads = try {
-                SmsRepository.getThreads(this, Filter.PRIVATE)
-            } catch (_: SecurityException) { emptyList() }
+                PrivateStore.migrateIfNeeded(this)
+                PrivateStore.threads(this)
+            } catch (_: Exception) { emptyList() }
             main.post {
                 adapter.submit(threads)
                 emptyText.visibility = if (threads.isEmpty()) View.VISIBLE else View.GONE
@@ -110,8 +113,8 @@ class PrivateActivity : AppCompatActivity() {
 
     private fun open(threadId: Long, address: String) {
         startActivity(Intent(this, ConversationActivity::class.java)
-            .putExtra(ConversationActivity.EXTRA_THREAD_ID, threadId)
-            .putExtra(ConversationActivity.EXTRA_ADDRESS, address))
+            .putExtra(ConversationActivity.EXTRA_ADDRESS, address)
+            .putExtra(ConversationActivity.EXTRA_PRIVATE_MODE, true))
     }
 
     /** Ongeza namba kwenye Private (hata kama bado hamjatumiana ujumbe). */
@@ -143,9 +146,16 @@ class PrivateActivity : AppCompatActivity() {
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> {
-                        Prefs.removePrivate(this, t.address)
-                        Toast.makeText(this, R.string.removed_from_private, Toast.LENGTH_SHORT).show()
-                        load()
+                        if (!SmsRepository.isDefaultSmsApp(this)) {
+                            Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show()
+                        } else io.execute {
+                            // Ujumbe wa Private wa namba hii unarudi kuwa wa kawaida
+                            PrivateStore.makeNormal(this, t.address)
+                            main.post {
+                                Toast.makeText(this, R.string.removed_from_private, Toast.LENGTH_SHORT).show()
+                                load()
+                            }
+                        }
                     }
                     1 -> confirmDelete(t)
                 }
@@ -154,15 +164,11 @@ class PrivateActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete(t: Conversation) {
-        if (!SmsRepository.isDefaultSmsApp(this)) {
-            Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show()
-            return
-        }
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.delete_title, t.name))
             .setMessage(R.string.delete_body)
             .setPositiveButton(R.string.delete) { _, _ ->
-                io.execute { SmsRepository.deleteThread(this, t.threadId); main.post { load() } }
+                io.execute { PrivateStore.deleteNumber(this, t.address); main.post { load() } }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
