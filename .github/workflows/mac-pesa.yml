@@ -1,0 +1,35 @@
+# Mac Pesa (app ya mikopo). Inajengwa kwenye tawi la "mac-pesa" tu; haigusi Mac-SMS wala link yake ya kupakua.
+name: Mac Pesa APK
+on:
+  push:
+    branches: [ mac-pesa ]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - name: Tengeneza APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: macsms
+          KEYSTORE_FILE: keystore/mac.jks
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::Ufunguo haupo"; exit 1; }
+          mkdir -p keystore && echo "$KEYSTORE_BASE64" | base64 -d > keystore/mac.jks
+          chmod +x gradlew
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon && break; [ $i = 3 ] && exit 1; sleep 60; done
+          cp app/build/outputs/apk/release/app-release.apk Mac-Pesa.apk
+          rm -rf keystore
+      - name: Weka kwenye Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mac-pesa
+          target_commitish: mac-pesa
+          name: Mac Pesa
+          files: Mac-Pesa.apk
+          make_latest: false

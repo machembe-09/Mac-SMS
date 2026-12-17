@@ -1,0 +1,11 @@
+# Usipakie hivi GitHub — ni siri zako
+keystore/
+keystore.properties
+*.jks
+
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
