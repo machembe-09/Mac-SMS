@@ -1,16 +1,16 @@
 plugins { id("com.android.application") }
 
 android {
-    namespace = "tz.mac.pesa"
+    namespace = "io.github.machembe_09.twa"
     compileSdk = 35
     defaultConfig {
-        applicationId = "tz.mac.pesa"
-        minSdk = 23
+        applicationId = "io.github.machembe_09.twa"
+        minSdk = 24
         targetSdk = 35
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "1.3"
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
+        versionName = "2.0"
     }
-    // Ufunguo uleule wa Mac-SMS (GitHub Secrets). Usibadilishwe, la sivyo toleo jipya halitasakinishwa juu ya la zamani.
+    // Ufunguo wa Mac POS wa tarehe 6 Des 2026 (GitHub Secrets). Usibadilishwe, la sivyo toleo jipya halitasakinishwa juu ya la zamani.
     val store = System.getenv("KEYSTORE_FILE")
     signingConfigs {
         if (store != null) create("mac") {

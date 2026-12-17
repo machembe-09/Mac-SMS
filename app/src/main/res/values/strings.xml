@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mac Pesa</string>
+    <string name="app_name">Mac POS</string>
     <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://machembe-09.github.io\" } }]</string>
-    <color name="blue">#123B70</color>
+    <color name="green">#07401B</color>
+    <color name="bar">#00A8C0</color>
 </resources>
