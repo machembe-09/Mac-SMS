@@ -1,14 +1,14 @@
 plugins { id("com.android.application") }
 
 android {
-    namespace = "tz.mac.pesa"
+    namespace = "tz.mac.ofisi"
     compileSdk = 35
     defaultConfig {
-        applicationId = "tz.mac.pesa"
+        applicationId = "tz.mac.ofisi"
         minSdk = 23
         targetSdk = 35
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "1.3"
+        versionName = "1.0"
     }
     // Ufunguo uleule wa Mac-SMS (GitHub Secrets). Usibadilishwe, la sivyo toleo jipya halitasakinishwa juu ya la zamani.
     val store = System.getenv("KEYSTORE_FILE")

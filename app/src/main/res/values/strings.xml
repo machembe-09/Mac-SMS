@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mac Pesa</string>
+    <string name="app_name">Mac Ofisi</string>
     <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://machembe-09.github.io\" } }]</string>
-    <color name="blue">#123B70</color>
+    <color name="bg">#23262B</color>
 </resources>

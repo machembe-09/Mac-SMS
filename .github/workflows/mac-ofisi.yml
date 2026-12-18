@@ -1,8 +1,8 @@
-# Mac Pesa (app ya mikopo). Inajengwa kwenye tawi la "mac-pesa" tu; haigusi Mac-SMS wala link yake ya kupakua.
-name: Mac Pesa APK
+# Mac Ofisi (SMS na simu za ofisi). Inajengwa kwenye tawi la "mac-ofisi" tu; haigusi Mac-SMS wala link yake ya kupakua.
+name: Mac Ofisi APK
 on:
   push:
-    branches: [ mac-pesa ]
+    branches: [ mac-ofisi ]
 permissions:
   contents: write
 jobs:
@@ -23,13 +23,13 @@ jobs:
           mkdir -p keystore && echo "$KEYSTORE_BASE64" | base64 -d > keystore/mac.jks
           chmod +x gradlew
           for i in 1 2 3; do ./gradlew assembleRelease --no-daemon && break; [ $i = 3 ] && exit 1; sleep 60; done
-          cp app/build/outputs/apk/release/app-release.apk Mac-Pesa.apk
+          cp app/build/outputs/apk/release/app-release.apk Mac-Ofisi.apk
           rm -rf keystore
       - name: Weka kwenye Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: mac-pesa
-          target_commitish: mac-pesa
-          name: Mac Pesa
-          files: Mac-Pesa.apk
+          tag_name: mac-ofisi
+          target_commitish: mac-ofisi
+          name: Mac Ofisi
+          files: Mac-Ofisi.apk
           make_latest: false
