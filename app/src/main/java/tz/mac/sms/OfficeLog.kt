@@ -1,0 +1,139 @@
+package tz.mac.sms
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.CallLog
+import android.provider.ContactsContract
+import android.provider.Settings
+import android.provider.Telephony
+import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Mac Ofisi: hutuma kumbukumbu za SMS na simu za simu hii kwenye seva, ili Mkurugenzi azione kwenye app ya Mac Ofisi.
+ * Huanza tangu ilipowashwa (haitumi historia ya zamani). SMS za Private hazitumwi.
+ */
+object OfficeLog {
+    private const val FILE = "office_prefs"
+    private fun sp(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    fun on(c: Context) = sp(c).getBoolean("on", false)
+    fun sent(c: Context) = sp(c).getInt("sent", 0)
+    fun status(c: Context) = sp(c).getString("status", "Imezimwa") ?: ""
+    private fun setStatus(c: Context, s: String) =
+        sp(c).edit().putString("status", s + " (" + java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date()) + ")").apply()
+
+    private fun can(c: Context, p: String) = ContextCompat.checkSelfPermission(c, p) == PackageManager.PERMISSION_GRANTED
+
+    /** Kuwasha: kumbukumbu zilizopo zinarukwa; zinazokuja baada ya hapa ndizo zinatumwa. */
+    fun setOn(c: Context, v: Boolean) {
+        val e = sp(c).edit().putBoolean("on", v)
+        if (v && !on(c)) {
+            e.putLong("sms", maxId(c, Telephony.Sms.CONTENT_URI, Manifest.permission.READ_SMS))
+            e.putLong("call", maxId(c, CallLog.Calls.CONTENT_URI, Manifest.permission.READ_CALL_LOG))
+        }
+        e.apply(); setStatus(c, if (v) "Inaanza..." else "Imezimwa")
+    }
+
+    private fun maxId(c: Context, u: Uri, perm: String): Long {
+        if (!can(c, perm)) return -1L
+        return try {
+            c.contentResolver.query(u, arrayOf("_id"), null, null, "_id DESC")?.use { if (it.moveToFirst()) it.getLong(0) else 0L } ?: 0L
+        } catch (_: Exception) { -1L }
+    }
+
+    private fun dev(c: Context): String {
+        sp(c).getString("dev", null)?.let { return it }
+        val a = (Settings.Secure.getString(c.contentResolver, Settings.Secure.ANDROID_ID) ?: "")
+            .filter { it.isLetterOrDigit() }.take(12).ifEmpty { java.util.UUID.randomUUID().toString().replace("-", "").take(12) }
+        sp(c).edit().putString("dev", a).apply(); return a
+    }
+
+    private val names = HashMap<String, String>()
+    private fun nameOf(c: Context, num: String): String {
+        if (num.isBlank() || !can(c, Manifest.permission.READ_CONTACTS)) return ""
+        return names.getOrPut(num) {
+            try {
+                c.contentResolver.query(Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(num)),
+                    arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) ?: "" else "" } ?: ""
+            } catch (_: Exception) { "" }
+        }
+    }
+
+    private fun iso(ms: Long): String = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
+        .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(ms))
+
+    /** Duru moja: hutuma kumbukumbu mpya. Inaitwa na RelayService kila sekunde 15. */
+    fun sync(c: Context) {
+        if (!on(c)) return
+        val d = dev(c)
+        val rows = JSONArray()
+        var smsLast = sp(c).getLong("sms", -1L)
+        var callLast = sp(c).getLong("call", -1L)
+
+        if (can(c, Manifest.permission.READ_SMS)) {
+            if (smsLast < 0) smsLast = maxId(c, Telephony.Sms.CONTENT_URI, Manifest.permission.READ_SMS)
+            else c.contentResolver.query(Telephony.Sms.CONTENT_URI, arrayOf("_id", "type", "address", "body", "date"),
+                "_id > ?", arrayOf(smsLast.toString()), "_id ASC")?.use { q ->
+                val fresh = System.currentTimeMillis() - 5 * 60_000
+                var n = 0
+                while (q.moveToNext() && n < 100) {
+                    val id = q.getLong(0); val type = q.getInt(1); val date = q.getLong(4)
+                    // Ujumbe unaotumwa bado: subiri usome hali yake ya mwisho
+                    if ((type == Telephony.Sms.MESSAGE_TYPE_OUTBOX || type == Telephony.Sms.MESSAGE_TYPE_QUEUED) && date > fresh) break
+                    val dir = when (type) { Telephony.Sms.MESSAGE_TYPE_INBOX -> "in"; Telephony.Sms.MESSAGE_TYPE_SENT -> "out"; else -> null }
+                    if (dir != null) {
+                        val num = q.getString(2) ?: ""
+                        rows.put(JSONObject().put("id", "s-$d-$id").put("kind", "sms").put("dir", dir).put("num", num.take(40))
+                            .put("name", nameOf(c, num).take(120)).put("body", (q.getString(3) ?: "").take(5000)).put("at", iso(date)))
+                        n++
+                    }
+                    smsLast = id
+                }
+            }
+        }
+        if (can(c, Manifest.permission.READ_CALL_LOG)) {
+            if (callLast < 0) callLast = maxId(c, CallLog.Calls.CONTENT_URI, Manifest.permission.READ_CALL_LOG)
+            else c.contentResolver.query(CallLog.Calls.CONTENT_URI,
+                arrayOf(CallLog.Calls._ID, CallLog.Calls.TYPE, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.DURATION, CallLog.Calls.DATE),
+                "_id > ?", arrayOf(callLast.toString()), "_id ASC")?.use { q ->
+                var n = 0
+                while (q.moveToNext() && n < 100) {
+                    val id = q.getLong(0)
+                    val dir = when (q.getInt(1)) {
+                        CallLog.Calls.INCOMING_TYPE, CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> "in"
+                        CallLog.Calls.OUTGOING_TYPE -> "out"
+                        CallLog.Calls.MISSED_TYPE, CallLog.Calls.VOICEMAIL_TYPE -> "missed"
+                        CallLog.Calls.REJECTED_TYPE -> "rejected"
+                        CallLog.Calls.BLOCKED_TYPE -> "blocked"
+                        else -> null
+                    }
+                    if (dir != null) {
+                        val num = q.getString(2) ?: ""
+                        val nm = (q.getString(3) ?: "").ifBlank { nameOf(c, num) }
+                        rows.put(JSONObject().put("id", "c-$d-$id").put("kind", "call").put("dir", dir).put("num", num.take(40))
+                            .put("name", nm.take(120)).put("dur", q.getLong(4).coerceIn(0, 86400)).put("at", iso(q.getLong(5))))
+                        n++
+                    }
+                    callLast = id
+                }
+            }
+        }
+
+        if (rows.length() > 0) {
+            val r = Relay.api(c, "POST", "/rest/v1/office_log", rows.toString(), "resolution=ignore-duplicates,return=minimal")
+            if (r.first !in 200..299) { setStatus(c, if (r.first == 401 || r.first == 0) "Imeshindwa kuingia" else "Seva: HTTP ${r.first}"); return }
+            sp(c).edit().putInt("sent", sent(c) + rows.length()).apply()
+        }
+        sp(c).edit().putLong("sms", smsLast).putLong("call", callLast).apply()
+
+        // Mapigo ya moyo: Mkurugenzi aone simu ya ofisi ilionekana lini mara ya mwisho
+        val info = JSONObject().put("model", android.os.Build.MODEL).put("sms", can(c, Manifest.permission.READ_SMS))
+            .put("calls", can(c, Manifest.permission.READ_CALL_LOG))
+        Relay.api(c, "POST", "/rest/v1/office_device?on_conflict=id",
+            JSONObject().put("id", d).put("seen", iso(System.currentTimeMillis())).put("info", info).toString(), "resolution=merge-duplicates,return=minimal")
+        setStatus(c, if (!can(c, Manifest.permission.READ_CALL_LOG)) "Inatuma SMS tu (ruhusa ya simu haijatolewa)" else if (rows.length() > 0) "Imetuma ${rows.length()}" else "Inaendelea")
+    }
+}

@@ -20,7 +20,7 @@ class RelayActivity : AppCompatActivity() {
     private lateinit var st: TextView
     private val h = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
-        override fun run() { st.text = "Hali: " + Relay.status(this@RelayActivity) + "\nZilizotumwa: " + Relay.sent(this@RelayActivity); h.postDelayed(this, 2000) }
+        override fun run() { st.text = "SMS za kampuni: " + Relay.status(this@RelayActivity) + "\nZilizotumwa: " + Relay.sent(this@RelayActivity) + "\n\nMac Ofisi: " + OfficeLog.status(this@RelayActivity) + "\nKumbukumbu zilizotumwa: " + OfficeLog.sent(this@RelayActivity); h.postDelayed(this, 2000) }
     }
 
     override fun onCreate(b: Bundle?) {
@@ -37,6 +37,9 @@ class RelayActivity : AppCompatActivity() {
         col.addView(u); col.addView(pw)
         val sw = Switch(this).apply { text = "Washa SMS za kampuni"; isChecked = Relay.on(this@RelayActivity); setPadding(0, p, 0, p) }
         col.addView(sw)
+        val ofs = Switch(this).apply { text = "Tuma kumbukumbu za SMS na simu za simu hii kwa Mkurugenzi (Mac Ofisi)"; isChecked = OfficeLog.on(this@RelayActivity); setPadding(0, p / 2, 0, p) }
+        col.addView(ofs)
+        col.addView(tv("Mac Ofisi: SMS zinazoingia na kutoka, na simu zote za simu hii, zinaonekana kwenye app ya Mac Ofisi ya Mkurugenzi. Zinaanza kutumwa tangu ulipowasha. SMS za Private hazitumwi. Wajulishe wanaotumia simu hii.", 13f))
         val save = Button(this).apply { text = "Hifadhi" }
         col.addView(save)
         st = tv("", 14f); col.addView(st)
@@ -46,16 +49,20 @@ class RelayActivity : AppCompatActivity() {
         setContentView(ScrollView(this).apply { addView(col) })
 
         save.setOnClickListener {
-            if (sw.isChecked && (u.text.isBlank() || pw.text.isBlank())) {
+            if ((sw.isChecked || ofs.isChecked) && (u.text.isBlank() || pw.text.isBlank())) {
                 Toast.makeText(this, "Weka username na password", Toast.LENGTH_LONG).show(); return@setOnClickListener
             }
             Relay.save(this, sw.isChecked, u.text.toString(), pw.text.toString())
             val need = ArrayList<String>()
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.SEND_SMS)
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS)
-            if (need.isNotEmpty() && sw.isChecked) ActivityCompat.requestPermissions(this, need.toTypedArray(), 7)
+            if (ofs.isChecked) for (q in arrayOf(Manifest.permission.READ_SMS, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS))
+                if (ContextCompat.checkSelfPermission(this, q) != PackageManager.PERMISSION_GRANTED) need.add(q)
+            OfficeLog.setOn(this, ofs.isChecked)
+            if (need.isNotEmpty() && (sw.isChecked || ofs.isChecked)) ActivityCompat.requestPermissions(this, need.toTypedArray(), 7)
             try { RelayService.sync(this) } catch (e: Exception) { Toast.makeText(this, "Imeshindwa kuwasha: " + e.message, Toast.LENGTH_LONG).show() }
             Relay.setStatus(this, if (sw.isChecked) "Inaanza..." else "Imezimwa")
+            if (!ofs.isChecked) try { RelayService.sync(this) } catch (_: Exception) { }
             Toast.makeText(this, "Imehifadhiwa", Toast.LENGTH_SHORT).show()
         }
         bat.setOnClickListener {

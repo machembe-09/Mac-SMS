@@ -21,7 +21,7 @@ class RelayService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP || !Relay.on(this)) {
+        if (intent?.action == ACTION_STOP || !Relay.active(this)) {
             running = false; androidx.core.app.ServiceCompat.stopForeground(this, androidx.core.app.ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY
         }
         val nm = getSystemService(NotificationManager::class.java)
@@ -30,16 +30,17 @@ class RelayService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, RelayActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n: Notification = NotificationCompat.Builder(this, CH)
-            .setSmallIcon(R.drawable.ic_message).setContentTitle("SMS za kampuni zinawaka")
-            .setContentText("Inatuma ujumbe wa Machembe POS kupitia SIM hii")
+            .setSmallIcon(R.drawable.ic_message).setContentTitle(if (Relay.on(this)) "SMS za kampuni zinawaka" else "Mac Ofisi inawaka")
+            .setContentText(listOfNotNull(if (Relay.on(this)) "Inatuma SMS za Machembe POS" else null, if (OfficeLog.on(this)) "Inatuma kumbukumbu za SMS na simu kwa Mkurugenzi" else null).joinToString(". "))
             .setOngoing(true).setContentIntent(open).build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1701, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(1701, n)
         if (!running) {
             running = true
             Thread {
-                while (running && Relay.on(this)) {
-                    try { Relay.poll(this) } catch (e: Exception) { Relay.setStatus(this, "Hakuna mtandao") }
+                while (running && Relay.active(this)) {
+                    if (Relay.on(this)) try { Relay.poll(this) } catch (e: Exception) { Relay.setStatus(this, "Hakuna mtandao") }
+                    try { OfficeLog.sync(this) } catch (e: Exception) { }
                     try { Thread.sleep(15000) } catch (_: InterruptedException) { }
                 }
                 running = false
@@ -54,7 +55,7 @@ class RelayService : Service() {
         const val CH = "relay"
         const val ACTION_STOP = "tz.mac.sms.RELAY_STOP"
         fun sync(c: Context) {
-            if (Relay.on(c)) ContextCompat.startForegroundService(c, Intent(c, RelayService::class.java))
+            if (Relay.active(c)) ContextCompat.startForegroundService(c, Intent(c, RelayService::class.java))
             else c.startService(Intent(c, RelayService::class.java).setAction(ACTION_STOP))
         }
     }
@@ -62,6 +63,6 @@ class RelayService : Service() {
 
 class RelayBootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (Relay.on(c)) try { RelayService.sync(c) } catch (_: Exception) { }
+        if (Relay.active(c)) try { RelayService.sync(c) } catch (_: Exception) { }
     }
 }

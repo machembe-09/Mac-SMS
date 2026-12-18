@@ -51,6 +51,17 @@ object Relay {
         return token != null
     }
 
+    /** Ombi kwa seva likiwa umeingia (huingia upya likikataliwa). 0 = imeshindwa kuingia. */
+    fun api(c: Context, method: String, path: String, body: String?, prefer: String? = null): Pair<Int, String> {
+        if (token == null && !login(c)) return 0 to ""
+        var r = http(method, path, body, true, prefer)
+        if (r.first == 401) { token = null; if (!login(c)) return 0 to ""; r = http(method, path, body, true, prefer) }
+        return r
+    }
+
+    /** Huduma iwake kama SMS za kampuni au Mac Ofisi imewashwa. */
+    fun active(c: Context) = on(c) || OfficeLog.on(c)
+
     /** Duru moja: huchukua ujumbe unaosubiri na kuutuma. Hurudisha idadi iliyotumwa. */
     fun poll(c: Context): Int {
         if (token == null && !login(c)) { setStatus(c, "Imeshindwa kuingia: angalia username/password"); return 0 }
