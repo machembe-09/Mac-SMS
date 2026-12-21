@@ -20,7 +20,7 @@ class RelayActivity : AppCompatActivity() {
     private lateinit var st: TextView
     private val h = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
-        override fun run() { st.text = "SMS za kampuni: " + Relay.status(this@RelayActivity) + "\nZilizotumwa: " + Relay.sent(this@RelayActivity) + "\n\nMac Ofisi: " + OfficeLog.status(this@RelayActivity) + "\nKumbukumbu zilizotumwa: " + OfficeLog.sent(this@RelayActivity); h.postDelayed(this, 2000) }
+        override fun run() { st.text = (if (getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) "Betri: imeruhusiwa isizimwe ✓\n" else "Betri: bado inaweza kuzimwa na simu (bonyeza kitufe cha betri chini)\n") + "SMS za kampuni: " + Relay.status(this@RelayActivity) + "\nZilizotumwa: " + Relay.sent(this@RelayActivity) + "\n\nMac Ofisi: " + OfficeLog.status(this@RelayActivity) + "\nKumbukumbu zilizotumwa: " + OfficeLog.sent(this@RelayActivity); h.postDelayed(this, 2000) }
     }
 
     override fun onCreate(b: Bundle?) {
@@ -66,6 +66,8 @@ class RelayActivity : AppCompatActivity() {
             Toast.makeText(this, "Imehifadhiwa", Toast.LENGTH_SHORT).show()
         }
         bat.setOnClickListener {
+            val pm = getSystemService(android.os.PowerManager::class.java)
+            if (!pm.isIgnoringBatteryOptimizations(packageName)) try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + packageName))); return@setOnClickListener } catch (_: Exception) { }
             try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) { }
         }
     }
