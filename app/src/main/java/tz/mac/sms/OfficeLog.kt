@@ -87,7 +87,7 @@ object OfficeLog {
                     if (dir != null) {
                         val num = q.getString(2) ?: ""
                         rows.put(JSONObject().put("id", "s-$d-$id").put("kind", "sms").put("dir", dir).put("num", num.take(40))
-                            .put("name", nameOf(c, num).take(120)).put("body", (q.getString(3) ?: "").take(5000)).put("at", iso(date)))
+                            .put("name", nameOf(c, num).take(120)).put("body", clean(q.getString(3) ?: "").take(5000)).put("dur", 0).put("at", iso(date)))
                         n++
                     }
                     smsLast = id
@@ -114,7 +114,7 @@ object OfficeLog {
                         val num = q.getString(2) ?: ""
                         val nm = (q.getString(3) ?: "").ifBlank { nameOf(c, num) }
                         rows.put(JSONObject().put("id", "c-$d-$id").put("kind", "call").put("dir", dir).put("num", num.take(40))
-                            .put("name", nm.take(120)).put("dur", q.getLong(4).coerceIn(0, 86400)).put("at", iso(q.getLong(5))))
+                            .put("name", nm.take(120)).put("body", "").put("dur", q.getLong(4).coerceIn(0, 86400)).put("at", iso(q.getLong(5))))
                         n++
                     }
                     callLast = id
@@ -122,18 +122,33 @@ object OfficeLog {
             }
         }
 
+        var bad = 0
         if (rows.length() > 0) {
-            val r = Relay.api(c, "POST", "/rest/v1/office_log", rows.toString(), "resolution=ignore-duplicates,return=minimal")
-            if (r.first !in 200..299) { setStatus(c, if (r.first == 401 || r.first == 0) "Imeshindwa kuingia" else "Seva: HTTP ${r.first}"); return }
-            sp(c).edit().putInt("sent", sent(c) + rows.length()).apply()
+            val pre = "resolution=ignore-duplicates,return=minimal"
+            val r = Relay.api(c, "POST", "/rest/v1/office_log", rows.toString(), pre)
+            if (r.first == 400) {
+                // Kumbukumbu moja ikikataliwa, isizuie nyingine zote: tuma moja moja, iliyokataliwa irukwe
+                for (k in 0 until rows.length()) {
+                    val x = Relay.api(c, "POST", "/rest/v1/office_log", JSONArray().put(rows.getJSONObject(k)).toString(), pre)
+                    if (x.first == 400) bad++ else if (x.first !in 200..299) { heartbeat(c, d); setStatus(c, "Seva: HTTP ${x.first}"); return }
+                }
+            } else if (r.first !in 200..299) { heartbeat(c, d); setStatus(c, if (r.first == 401 || r.first == 0) "Imeshindwa kuingia" else "Seva: HTTP ${r.first}"); return }
+            sp(c).edit().putInt("sent", sent(c) + rows.length() - bad).apply()
         }
         sp(c).edit().putLong("sms", smsLast).putLong("call", callLast).apply()
 
-        // Mapigo ya moyo: Mkurugenzi aone simu ya ofisi ilionekana lini mara ya mwisho
+        heartbeat(c, d)
+        setStatus(c, if (!can(c, Manifest.permission.READ_CALL_LOG)) "Inatuma SMS tu (ruhusa ya simu haijatolewa)" else if (bad > 0) "Imeruka $bad zilizokataliwa na seva" else if (rows.length() > 0) "Imetuma ${rows.length()}" else "Inaendelea")
+    }
+
+    /** Herufi ambazo seva haizikubali (mf. \u0000) zinaondolewa. */
+    private fun clean(t: String) = t.replace("\u0000", "")
+
+    /** Mapigo ya moyo: Mkurugenzi aone simu ya ofisi ilionekana lini mara ya mwisho */
+    private fun heartbeat(c: Context, d: String) {
         val info = JSONObject().put("model", android.os.Build.MODEL).put("sms", can(c, Manifest.permission.READ_SMS))
             .put("calls", can(c, Manifest.permission.READ_CALL_LOG))
         Relay.api(c, "POST", "/rest/v1/office_device?on_conflict=id",
             JSONObject().put("id", d).put("seen", iso(System.currentTimeMillis())).put("info", info).toString(), "resolution=merge-duplicates,return=minimal")
-        setStatus(c, if (!can(c, Manifest.permission.READ_CALL_LOG)) "Inatuma SMS tu (ruhusa ya simu haijatolewa)" else if (rows.length() > 0) "Imetuma ${rows.length()}" else "Inaendelea")
     }
 }
