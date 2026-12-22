@@ -171,6 +171,8 @@ object OfficeLog {
                 }
                 last = id; sp(c).edit().putLong("rec", last).apply()
             }
+            // Mwambie Mac-Call ikague seva na kufuta rekodi zilizokwisha pakiwa
+            if (n > 0) try { c.sendBroadcast(android.content.Intent("tz.mac.call.REC_SYNC").setPackage("tz.mac.call")) } catch (_: Exception) { }
         }
     }
 
