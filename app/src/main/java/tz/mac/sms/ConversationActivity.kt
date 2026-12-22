@@ -22,6 +22,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -461,6 +462,56 @@ class ConversationActivity : AppCompatActivity() {
             } else {
                 h.itemView.setOnClickListener(null)
             }
+            h.itemView.setOnLongClickListener { messageOptions(m); true }
         }
+    }
+
+    /** Uki-hold ujumbe: nakili, sambaza, shiriki, tuma tena (ulioshindikana), futa. */
+    private fun messageOptions(m: Message) {
+        val opts = ArrayList<String>()
+        opts.add(getString(R.string.copy))
+        opts.add(getString(R.string.forward))
+        opts.add(getString(R.string.share))
+        if (m.type == Telephony.Sms.MESSAGE_TYPE_FAILED) opts.add(getString(R.string.resend))
+        opts.add(getString(R.string.delete_message))
+        AlertDialog.Builder(this)
+            .setItems(opts.toTypedArray()) { _, which ->
+                when (opts[which]) {
+                    getString(R.string.copy) -> {
+                        getSystemService(android.content.ClipboardManager::class.java)
+                            ?.setPrimaryClip(android.content.ClipData.newPlainText("sms", m.body))
+                        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+                    }
+                    getString(R.string.forward) ->
+                        startActivity(Intent(this, NewMessageActivity::class.java).putExtra(Intent.EXTRA_TEXT, m.body))
+                    getString(R.string.share) -> {
+                        val s = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.body)
+                        try { startActivity(Intent.createChooser(s, getString(R.string.share))) } catch (_: Exception) { }
+                    }
+                    getString(R.string.resend) -> {
+                        if (isPrivate) PrivateStore.delete(this, m.id) else SmsSender.deleteMessage(this, m.id)
+                        SmsSender.send(this, address, m.body, selectedSim?.subId, privateMode = isPrivate)
+                        Toast.makeText(this, R.string.resending, Toast.LENGTH_SHORT).show()
+                        main.postDelayed({ load() }, 400)
+                    }
+                    getString(R.string.delete_message) -> confirmDeleteMessage(m)
+                }
+            }
+            .show()
+    }
+
+    private fun confirmDeleteMessage(m: Message) {
+        if (!isPrivate && !SmsRepository.isDefaultSmsApp(this)) {
+            Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show(); return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.delete_message)
+            .setMessage(R.string.delete_message_body)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                if (isPrivate) PrivateStore.delete(this, m.id) else SmsSender.deleteMessage(this, m.id)
+                main.postDelayed({ load() }, 150)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 }

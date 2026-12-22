@@ -209,4 +209,23 @@
     <string name="add_contact_failed">Imeshindikana kufungua Contacts.</string>
     <string name="declined_call_note">📵 Simu uliyoikata · %1$s</string>
     <string name="missed_call_note">📵 Simu uliyoikosa · %1$s</string>
+    <!-- Kuzuia namba na vitendo vya ujumbe -->
+    <string name="block_number">Zuia namba</string>
+    <string name="unblock_number">Ondoa kuzuia</string>
+    <string name="block">Zuia</string>
+    <string name="block_title">Zuia %1$s?</string>
+    <string name="block_body">Hutapokea tena ujumbe kutoka namba hii. Utazuiwa kimya kimya, bila arifa.</string>
+    <string name="blocked_toast">Imezuia %1$s</string>
+    <string name="unblocked_toast">Imeondoa kuzuia %1$s</string>
+    <string name="blocked_numbers">Namba zilizozuiwa</string>
+    <string name="blocked_numbers_summary">Namba %1$d zimezuiwa</string>
+    <string name="no_blocked">Hakuna namba iliyozuiwa bado</string>
+    <string name="unblock_q">Ondoa kuzuia %1$s?</string>
+    <string name="copy">Nakili</string>
+    <string name="copied">Imenakiliwa</string>
+    <string name="forward">Sambaza</string>
+    <string name="share">Shiriki</string>
+    <string name="resend">Tuma tena</string>
+    <string name="delete_message">Futa ujumbe</string>
+    <string name="delete_message_body">Ujumbe huu utafutwa kabisa.</string>
 </resources>

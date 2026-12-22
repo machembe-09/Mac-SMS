@@ -106,6 +106,30 @@ object Prefs {
             .remove(KEY_FAILS).remove(KEY_LOCKED_UNTIL).apply()
     }
 
+    // ---------- Namba zilizozuiwa (block) ----------
+    private const val KEY_BLOCKED = "blocked_numbers"
+    private const val KEY_BLOCKED_COUNT = "blocked_count"
+
+    fun blockedNumbers(c: Context): Set<String> = sp(c).getStringSet(KEY_BLOCKED, emptySet()) ?: emptySet()
+
+    fun isBlocked(c: Context, address: String): Boolean =
+        address.isNotBlank() && blockedNumbers(c).contains(normalize(address))
+
+    fun addBlocked(c: Context, address: String) {
+        if (address.isBlank()) return
+        val set = blockedNumbers(c).toMutableSet().apply { add(normalize(address)) }
+        sp(c).edit().putStringSet(KEY_BLOCKED, set).apply()
+    }
+
+    fun removeBlocked(c: Context, address: String) {
+        val set = blockedNumbers(c).toMutableSet().apply { remove(normalize(address)) }
+        sp(c).edit().putStringSet(KEY_BLOCKED, set).apply()
+    }
+
+    /** Idadi ya ujumbe uliozuiwa (kwa taarifa tu). */
+    fun blockedCount(c: Context) = sp(c).getInt(KEY_BLOCKED_COUNT, 0)
+    fun addBlockedCount(c: Context) = sp(c).edit().putInt(KEY_BLOCKED_COUNT, blockedCount(c) + 1).apply()
+
     // ---------- Nenosiri ----------
     fun hasPassword(c: Context): Boolean = sp(c).contains(KEY_PASS_HASH)
 

@@ -21,6 +21,8 @@ class SmsReceiver : BroadcastReceiver() {
         val grouped = parts.filterNotNull().groupBy { it.displayOriginatingAddress ?: "" }
         for ((address, pieces) in grouped) {
             if (address.isBlank()) continue
+            // Namba iliyozuiwa na mtumiaji: usipokee, usiarifu
+            if (Prefs.isBlocked(context, address)) { Prefs.addBlockedCount(context); continue }
             val body = pieces.joinToString("") { it.displayMessageBody ?: "" }
             // Ujumbe uleule kutoka kwa mtu yuleyule ndani ya muda uliowekwa: zuia (usihifadhi, usiarifu)
             val window = Prefs.dedupeWindowMs(context)

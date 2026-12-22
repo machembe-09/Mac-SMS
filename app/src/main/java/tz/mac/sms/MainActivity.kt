@@ -209,7 +209,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun threadOptions(t: Conversation) {
         val unknown = t.name == t.address && t.address.none { it.isLetter() } && !t.address.contains(",")
-        val options = mutableListOf(getString(R.string.move_to_private), getString(R.string.delete_conversation))
+        val single = !t.address.contains(",")
+        val blocked = single && Prefs.isBlocked(this, t.address)
+        val options = mutableListOf(getString(R.string.move_to_private))
+        if (single) options.add(getString(if (blocked) R.string.unblock_number else R.string.block_number))
+        options.add(getString(R.string.delete_conversation))
         if (unknown) options.add(0, getString(R.string.add_contact))
         AlertDialog.Builder(this)
             .setTitle(t.name)
@@ -217,9 +221,26 @@ class MainActivity : AppCompatActivity() {
                 when (options[which]) {
                     getString(R.string.add_contact) -> saveContact(t.address)
                     getString(R.string.move_to_private) -> moveToPrivate(t.address)
+                    getString(R.string.block_number) -> confirmBlock(t.address)
+                    getString(R.string.unblock_number) -> {
+                        Prefs.removeBlocked(this, t.address)
+                        Toast.makeText(this, getString(R.string.unblocked_toast, t.name), Toast.LENGTH_SHORT).show()
+                    }
                     else -> confirmDelete(t)
                 }
             }
+            .show()
+    }
+
+    private fun confirmBlock(address: String) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.block_title, address))
+            .setMessage(R.string.block_body)
+            .setPositiveButton(R.string.block) { _, _ ->
+                Prefs.addBlocked(this, address)
+                Toast.makeText(this, getString(R.string.blocked_toast, address), Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

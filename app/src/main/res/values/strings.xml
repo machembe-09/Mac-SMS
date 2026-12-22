@@ -210,4 +210,23 @@
     <string name="add_contact_failed">Could not open Contacts.</string>
     <string name="declined_call_note">📵 Declined call · %1$s</string>
     <string name="missed_call_note">📵 Missed call · %1$s</string>
+    <!-- Kuzuia namba na vitendo vya ujumbe -->
+    <string name="block_number">Block number</string>
+    <string name="unblock_number">Unblock number</string>
+    <string name="block">Block</string>
+    <string name="block_title">Block %1$s?</string>
+    <string name="block_body">You will stop receiving messages from this number. They will be blocked silently, without a notification.</string>
+    <string name="blocked_toast">%1$s blocked</string>
+    <string name="unblocked_toast">%1$s unblocked</string>
+    <string name="blocked_numbers">Blocked numbers</string>
+    <string name="blocked_numbers_summary">%1$d number(s) blocked</string>
+    <string name="no_blocked">No blocked numbers yet</string>
+    <string name="unblock_q">Unblock %1$s?</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="forward">Forward</string>
+    <string name="share">Share</string>
+    <string name="resend">Resend</string>
+    <string name="delete_message">Delete message</string>
+    <string name="delete_message_body">This message will be permanently deleted.</string>
 </resources>

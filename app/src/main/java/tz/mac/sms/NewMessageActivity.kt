@@ -180,10 +180,12 @@ class NewMessageActivity : AppCompatActivity() {
             Thread { PrivateStore.moveToPrivate(ctx, address) }.start()
         }
         // Vinginevyo (hata kama namba iko Private) yanafunguka mazungumzo ya KAWAIDA
+        val fwd = intent.getStringExtra(Intent.EXTRA_TEXT)   // ujumbe unaosambazwa (forward)
         startActivity(Intent(this, ConversationActivity::class.java)
             .putExtra(ConversationActivity.EXTRA_THREAD_ID, -1L)
             .putExtra(ConversationActivity.EXTRA_ADDRESS, address)
-            .putExtra(ConversationActivity.EXTRA_PRIVATE_MODE, forPrivate))
+            .putExtra(ConversationActivity.EXTRA_PRIVATE_MODE, forPrivate)
+            .apply { if (!fwd.isNullOrEmpty()) putExtra("sms_body", fwd) })
         finish()
     }
 

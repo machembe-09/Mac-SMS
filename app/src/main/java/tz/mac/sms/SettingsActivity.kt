@@ -44,6 +44,11 @@ class SettingsActivity : AppCompatActivity() {
             findPreference<Preference>("default_app")?.setOnPreferenceClickListener {
                 requestDefaultApp(); true
             }
+            findPreference<Preference>("blocked_numbers")?.let { p ->
+                fun refresh() { p.summary = getString(R.string.blocked_numbers_summary, Prefs.blockedNumbers(ctx).size) }
+                refresh()
+                p.setOnPreferenceClickListener { showBlockedNumbers { refresh() }; true }
+            }
 
             findPreference<ListPreference>(Prefs.KEY_SIM)?.let { p ->
                 val sims = SimHelper.activeSims(ctx)
@@ -128,6 +133,31 @@ class SettingsActivity : AppCompatActivity() {
             findPreference<Preference>("change_password")?.title = getString(
                 if (Prefs.hasPassword(requireContext())) R.string.change_password else R.string.create_password
             )
+        }
+
+        /** Orodha ya namba zilizozuiwa; bonyeza moja kuiondoa. */
+        private fun showBlockedNumbers(onChange: () -> Unit) {
+            val ctx = requireContext()
+            val nums = Prefs.blockedNumbers(ctx).sorted()
+            if (nums.isEmpty()) {
+                Toast.makeText(ctx, R.string.no_blocked, Toast.LENGTH_SHORT).show(); return
+            }
+            androidx.appcompat.app.AlertDialog.Builder(ctx)
+                .setTitle(R.string.blocked_numbers)
+                .setItems(nums.toTypedArray()) { _, which ->
+                    val n = nums[which]
+                    androidx.appcompat.app.AlertDialog.Builder(ctx)
+                        .setMessage(getString(R.string.unblock_q, n))
+                        .setPositiveButton(R.string.unblock_number) { _, _ ->
+                            Prefs.removeBlocked(ctx, n)
+                            Toast.makeText(ctx, getString(R.string.unblocked_toast, n), Toast.LENGTH_SHORT).show()
+                            onChange()
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+                .setNegativeButton(R.string.close, null)
+                .show()
         }
 
         /** Hutafuta nakala zilizopo, huonyesha idadi, kisha hufuta ukikubali. */
