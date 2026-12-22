@@ -140,12 +140,16 @@ class PrivateActivity : AppCompatActivity() {
     }
 
     private fun options(t: Conversation) {
-        val items = arrayOf(getString(R.string.remove_from_private), getString(R.string.delete_conversation))
+        val single = !t.address.contains(",")
+        val blocked = single && Prefs.isBlocked(this, t.address)
+        val items = mutableListOf(getString(R.string.remove_from_private))
+        if (single) items.add(getString(if (blocked) R.string.unblock_number else R.string.block_number))
+        items.add(getString(R.string.delete_conversation))
         AlertDialog.Builder(this)
             .setTitle(t.name)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> {
+            .setItems(items.toTypedArray()) { _, which ->
+                when (items[which]) {
+                    getString(R.string.remove_from_private) -> {
                         if (!SmsRepository.isDefaultSmsApp(this)) {
                             Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show()
                         } else io.execute {
@@ -157,9 +161,26 @@ class PrivateActivity : AppCompatActivity() {
                             }
                         }
                     }
-                    1 -> confirmDelete(t)
+                    getString(R.string.block_number) -> confirmBlock(t.address)
+                    getString(R.string.unblock_number) -> {
+                        Prefs.removeBlocked(this, t.address)
+                        Toast.makeText(this, getString(R.string.unblocked_toast, t.name), Toast.LENGTH_SHORT).show()
+                    }
+                    else -> confirmDelete(t)
                 }
             }
+            .show()
+    }
+
+    private fun confirmBlock(address: String) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.block_title, address))
+            .setMessage(R.string.block_body)
+            .setPositiveButton(R.string.block) { _, _ ->
+                Prefs.addBlocked(this, address)
+                Toast.makeText(this, getString(R.string.blocked_toast, address), Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
