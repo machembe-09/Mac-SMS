@@ -56,7 +56,8 @@ class RelayActivity : AppCompatActivity() {
             val need = ArrayList<String>()
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.SEND_SMS)
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS)
-            if (ofs.isChecked) for (q in arrayOf(Manifest.permission.READ_SMS, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS))
+            if (ofs.isChecked) for (q in arrayOf(Manifest.permission.READ_SMS, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS,
+                    if (Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_AUDIO" else Manifest.permission.READ_EXTERNAL_STORAGE))
                 if (ContextCompat.checkSelfPermission(this, q) != PackageManager.PERMISSION_GRANTED) need.add(q)
             OfficeLog.setOn(this, ofs.isChecked)
             if (need.isNotEmpty() && (sw.isChecked || ofs.isChecked)) ActivityCompat.requestPermissions(this, need.toTypedArray(), 7)

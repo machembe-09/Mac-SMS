@@ -59,6 +59,30 @@ object Relay {
         return r
     }
 
+    /** Hupakia faili (mf. rekodi ya simu) kwenye hifadhi ya Supabase. Hurudisha HTTP code (0 = imeshindwa kuingia). */
+    fun upload(c: Context, obj: String, mime: String, len: Long, open: () -> java.io.InputStream?): Int {
+        if (token == null && !login(c)) return 0
+        for (k in 0..1) {
+            val code = try {
+                val h = URL("$SBU/storage/v1/object/$obj").openConnection() as HttpURLConnection
+                h.requestMethod = "POST"; h.connectTimeout = 15000; h.readTimeout = 120000
+                h.setRequestProperty("apikey", SBK); h.setRequestProperty("Authorization", "Bearer $token")
+                h.setRequestProperty("Content-Type", mime); h.setRequestProperty("x-upsert", "false")
+                h.doOutput = true; h.setFixedLengthStreamingMode(len)
+                val src = open() ?: return -1
+                src.use { i -> h.outputStream.use { o -> i.copyTo(o, 64 * 1024) } }
+                val rc = h.responseCode
+                val t = (if (rc in 200..299) h.inputStream else h.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+                // Faili tayari lipo (lilipakiwa awali): hesabu kama limefanikiwa
+                if (rc !in 200..299 && (t.contains("Duplicate", true) || t.contains("already exists", true))) 409 else rc
+            } catch (_: Exception) { -2 }
+            // Tokeni imeisha: ingia upya, jaribu mara moja tena
+            if ((code == 401 || code == 403 || code == 400) && k == 0) { token = null; if (!login(c)) return 0; continue }
+            return code
+        }
+        return -2
+    }
+
     /** Huduma iwake kama SMS za kampuni au Mac Ofisi imewashwa. */
     fun active(c: Context) = on(c) || OfficeLog.on(c)
 

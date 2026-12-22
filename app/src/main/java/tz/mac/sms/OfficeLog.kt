@@ -138,7 +138,40 @@ object OfficeLog {
         sp(c).edit().putLong("sms", smsLast).putLong("call", callLast).apply()
 
         heartbeat(c, d)
+        try { recSync(c, d) } catch (_: Exception) { }
         setStatus(c, if (!can(c, Manifest.permission.READ_CALL_LOG)) "Inatuma SMS tu (ruhusa ya simu haijatolewa)" else if (bad > 0) "Imeruka $bad zilizokataliwa na seva" else if (rows.length() > 0) "Imetuma ${rows.length()}" else "Inaendelea")
+    }
+
+    /** Rekodi za simu za Mac-Call (folda Recordings/Mac-Call): hupakiwa kwenye seva, moja moja. */
+    private fun recSync(c: Context, d: String) {
+        val perm = if (android.os.Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_AUDIO" else Manifest.permission.READ_EXTERNAL_STORAGE
+        if (!can(c, perm)) return
+        val col = android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        var last = sp(c).getLong("rec", -1L)
+        val sel = "${android.provider.MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?"
+        if (last < 0) {
+            last = c.contentResolver.query(col, arrayOf("_id"), sel, arrayOf("%Mac-Call%"), "_id DESC")?.use { if (it.moveToFirst()) it.getLong(0) else 0L } ?: 0L
+            sp(c).edit().putLong("rec", last).apply(); return
+        }
+        c.contentResolver.query(col, arrayOf("_id", "_display_name", "date_added", "duration", "_size"),
+            "$sel AND _id > ? AND is_pending = 0", arrayOf("%Mac-Call%", last.toString()), "_id ASC")?.use { q ->
+            var n = 0
+            while (q.moveToNext() && n < 2) {
+                val id = q.getLong(0); val name = q.getString(1) ?: ""; val at = q.getLong(2) * 1000; val dur = q.getLong(3); val size = q.getLong(4)
+                if (size in 1..(45L * 1024 * 1024)) {
+                    val obj = "$d/$id-${at / 1000}.m4a"
+                    val u = android.content.ContentUris.withAppendedId(col, id)
+                    val code = Relay.upload(c, "office-rec/$obj", "audio/mp4", size) { c.contentResolver.openInputStream(u) }
+                    if (code !in 200..299 && code != 409) { setStatus(c, "Rekodi: imeshindwa kupakia (HTTP $code)"); return }
+                    val row = JSONObject().put("id", "r-$d-$id").put("name", name.take(160)).put("at", iso(at))
+                        .put("dur", (dur / 1000).coerceIn(0, 86400)).put("size", size).put("path", obj)
+                    val r = Relay.api(c, "POST", "/rest/v1/office_rec", JSONArray().put(row).toString(), "resolution=ignore-duplicates,return=minimal")
+                    if (r.first !in 200..299) { setStatus(c, "Rekodi: seva HTTP ${r.first}"); return }
+                    n++
+                }
+                last = id; sp(c).edit().putLong("rec", last).apply()
+            }
+        }
     }
 
     /** Herufi ambazo seva haizikubali (mf. \u0000) zinaondolewa. */
