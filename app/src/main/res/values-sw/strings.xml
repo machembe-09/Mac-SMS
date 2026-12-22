@@ -228,4 +228,10 @@
     <string name="resend">Tuma tena</string>
     <string name="delete_message">Futa ujumbe</string>
     <string name="delete_message_body">Ujumbe huu utafutwa kabisa.</string>
+    <!-- Kuchagua kwa mkupuo na kufuta -->
+    <string name="select">Chagua</string>
+    <string name="select_all">Chagua zote</string>
+    <string name="delete_selected_title">Futa %1$d?</string>
+    <string name="delete_selected_body">Mazungumzo uliyochagua na ujumbe wake wote utafutwa kabisa.</string>
+    <string name="delete_selected_msg_body">Ujumbe %1$d uliochagua utafutwa kabisa.</string>
 </resources>

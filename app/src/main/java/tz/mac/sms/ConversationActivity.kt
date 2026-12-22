@@ -422,6 +422,22 @@ class ConversationActivity : AppCompatActivity() {
             notifyDataSetChanged()
         }
 
+        // ---------- Kuchagua kwa mkupuo ----------
+        val selected = LinkedHashSet<Long>()
+        var selectMode = false; private set
+        fun startSelection(m: Message) {
+            selectMode = true; selected.clear(); selected.add(m.id)
+            notifyDataSetChanged(); onMsgSelectionChanged()
+        }
+        fun toggle(m: Message) {
+            if (!selected.add(m.id)) selected.remove(m.id)
+            if (selected.isEmpty()) selectMode = false
+            notifyDataSetChanged(); onMsgSelectionChanged()
+        }
+        fun selectAll() { items.forEach { selected.add(it.id) }; notifyDataSetChanged(); onMsgSelectionChanged() }
+        fun clearSelection() { selectMode = false; selected.clear(); notifyDataSetChanged(); onMsgSelectionChanged() }
+        fun selectedMessages(): List<Message> = items.filter { selected.contains(it.id) }
+
         inner class VH(v: View) : RecyclerView.ViewHolder(v) {
             val row: LinearLayout = v as LinearLayout
             val bubble: LinearLayout = v.findViewById(R.id.bubble)
@@ -452,17 +468,21 @@ class ConversationActivity : AppCompatActivity() {
             h.meta.text = timeFmt.format(Date(m.date)) + simLabel + status
             val failed = m.type == Telephony.Sms.MESSAGE_TYPE_FAILED
             Bind.message(h.row, h.bubble, h.body, h.meta, m.isIncoming, failed)
-            if (failed) {
-                h.itemView.setOnClickListener {
+            val sel = selectMode && selected.contains(m.id)
+            h.itemView.setBackgroundColor(
+                if (sel) Look.alpha(Look.palette(this@ConversationActivity).fab, 0x55) else android.graphics.Color.TRANSPARENT
+            )
+            h.itemView.setOnClickListener {
+                if (selectMode) {
+                    toggle(m)
+                } else if (failed) {
                     if (isPrivate) PrivateStore.delete(this@ConversationActivity, m.id)
                     else SmsSender.deleteMessage(this@ConversationActivity, m.id)
                     SmsSender.send(this@ConversationActivity, address, m.body, selectedSim?.subId, privateMode = isPrivate)
                     Toast.makeText(this@ConversationActivity, R.string.resending, Toast.LENGTH_SHORT).show()
                 }
-            } else {
-                h.itemView.setOnClickListener(null)
             }
-            h.itemView.setOnLongClickListener { messageOptions(m); true }
+            h.itemView.setOnLongClickListener { if (selectMode) toggle(m) else messageOptions(m); true }
         }
     }
 
@@ -473,10 +493,12 @@ class ConversationActivity : AppCompatActivity() {
         opts.add(getString(R.string.forward))
         opts.add(getString(R.string.share))
         if (m.type == Telephony.Sms.MESSAGE_TYPE_FAILED) opts.add(getString(R.string.resend))
+        opts.add(getString(R.string.select))
         opts.add(getString(R.string.delete_message))
         AlertDialog.Builder(this)
             .setItems(opts.toTypedArray()) { _, which ->
                 when (opts[which]) {
+                    getString(R.string.select) -> adapter.startSelection(m)
                     getString(R.string.copy) -> {
                         getSystemService(android.content.ClipboardManager::class.java)
                             ?.setPrimaryClip(android.content.ClipData.newPlainText("sms", m.body))
@@ -497,6 +519,52 @@ class ConversationActivity : AppCompatActivity() {
                     getString(R.string.delete_message) -> confirmDeleteMessage(m)
                 }
             }
+            .show()
+    }
+
+    // ---------- Kuchagua ujumbe mingi kwa mkupuo ----------
+    private var cab: androidx.appcompat.view.ActionMode? = null
+
+    private fun onMsgSelectionChanged() {
+        if (!adapter.selectMode) { cab?.finish(); return }
+        if (cab == null) cab = startSupportActionMode(cabCallback)
+        cab?.title = adapter.selected.size.toString()
+    }
+
+    private val cabCallback = object : androidx.appcompat.view.ActionMode.Callback {
+        override fun onCreateActionMode(mode: androidx.appcompat.view.ActionMode, menu: android.view.Menu): Boolean {
+            mode.menuInflater.inflate(R.menu.cab_select, menu); return true
+        }
+        override fun onPrepareActionMode(mode: androidx.appcompat.view.ActionMode, menu: android.view.Menu) = false
+        override fun onActionItemClicked(mode: androidx.appcompat.view.ActionMode, item: MenuItem): Boolean =
+            when (item.itemId) {
+                R.id.cab_select_all -> { adapter.selectAll(); true }
+                R.id.cab_delete -> { confirmBulkDeleteMessages(); true }
+                else -> false
+            }
+        override fun onDestroyActionMode(mode: androidx.appcompat.view.ActionMode) {
+            cab = null
+            if (adapter.selectMode) adapter.clearSelection()
+        }
+    }
+
+    private fun confirmBulkDeleteMessages() {
+        if (!isPrivate && !SmsRepository.isDefaultSmsApp(this)) {
+            Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show(); return
+        }
+        val ids = adapter.selectedMessages().map { it.id }
+        if (ids.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_selected_title, ids.size))
+            .setMessage(getString(R.string.delete_selected_msg_body, ids.size))
+            .setPositiveButton(R.string.delete) { _, _ ->
+                cab?.finish()
+                io.execute {
+                    ids.forEach { if (isPrivate) PrivateStore.delete(this, it) else SmsSender.deleteMessage(this, it) }
+                    main.post { load() }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

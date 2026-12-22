@@ -47,6 +47,7 @@ class PrivateActivity : AppCompatActivity() {
         val list = findViewById<RecyclerView>(R.id.threadList)
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
+        adapter.onSelectChange = { onSelectionChanged() }
         findViewById<FloatingActionButton>(R.id.addFab).setOnClickListener {
             startActivity(Intent(this, NewMessageActivity::class.java)
                 .putExtra(NewMessageActivity.EXTRA_FOR_PRIVATE, true))
@@ -142,13 +143,14 @@ class PrivateActivity : AppCompatActivity() {
     private fun options(t: Conversation) {
         val single = !t.address.contains(",")
         val blocked = single && Prefs.isBlocked(this, t.address)
-        val items = mutableListOf(getString(R.string.remove_from_private))
+        val items = mutableListOf(getString(R.string.select), getString(R.string.remove_from_private))
         if (single) items.add(getString(if (blocked) R.string.unblock_number else R.string.block_number))
         items.add(getString(R.string.delete_conversation))
         AlertDialog.Builder(this)
             .setTitle(t.name)
             .setItems(items.toTypedArray()) { _, which ->
                 when (items[which]) {
+                    getString(R.string.select) -> adapter.startSelection(t)
                     getString(R.string.remove_from_private) -> {
                         if (!SmsRepository.isDefaultSmsApp(this)) {
                             Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show()
@@ -169,6 +171,47 @@ class PrivateActivity : AppCompatActivity() {
                     else -> confirmDelete(t)
                 }
             }
+            .show()
+    }
+
+    // ---------- Kuchagua kwa mkupuo ----------
+    private var cab: androidx.appcompat.view.ActionMode? = null
+
+    private fun onSelectionChanged() {
+        if (!adapter.selectMode) { cab?.finish(); return }
+        if (cab == null) cab = startSupportActionMode(cabCallback)
+        cab?.title = adapter.selected.size.toString()
+    }
+
+    private val cabCallback = object : androidx.appcompat.view.ActionMode.Callback {
+        override fun onCreateActionMode(mode: androidx.appcompat.view.ActionMode, menu: Menu): Boolean {
+            mode.menuInflater.inflate(R.menu.cab_select, menu); return true
+        }
+        override fun onPrepareActionMode(mode: androidx.appcompat.view.ActionMode, menu: Menu) = false
+        override fun onActionItemClicked(mode: androidx.appcompat.view.ActionMode, item: MenuItem): Boolean =
+            when (item.itemId) {
+                R.id.cab_select_all -> { adapter.selectAll(); true }
+                R.id.cab_delete -> { confirmBulkDelete(); true }
+                else -> false
+            }
+        override fun onDestroyActionMode(mode: androidx.appcompat.view.ActionMode) {
+            cab = null
+            if (adapter.selectMode) adapter.clearSelection()
+        }
+    }
+
+    private fun confirmBulkDelete() {
+        val sel = adapter.selectedItems()
+        if (sel.isEmpty()) return
+        val addrs = sel.map { it.address }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_selected_title, sel.size))
+            .setMessage(R.string.delete_selected_body)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                cab?.finish()
+                io.execute { addrs.forEach { PrivateStore.deleteNumber(this, it) }; main.post { load() } }
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

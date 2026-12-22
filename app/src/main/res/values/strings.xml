@@ -229,4 +229,10 @@
     <string name="resend">Resend</string>
     <string name="delete_message">Delete message</string>
     <string name="delete_message_body">This message will be permanently deleted.</string>
+    <!-- Kuchagua kwa mkupuo na kufuta -->
+    <string name="select">Select</string>
+    <string name="select_all">Select all</string>
+    <string name="delete_selected_title">Delete %1$d?</string>
+    <string name="delete_selected_body">The selected conversations and all their messages will be permanently deleted.</string>
+    <string name="delete_selected_msg_body">%1$d selected message(s) will be permanently deleted.</string>
 </resources>

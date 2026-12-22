@@ -74,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         list.setItemViewCacheSize(20)
         // Onyesha orodha ya mwisho papo hapo; mpya inapakiwa nyuma
         SmsRepository.lastNormal?.let { adapter.submit(it) }
+        adapter.onSelectChange = { onSelectionChanged() }
         setupSwipe()
 
         findViewById<Button>(R.id.makeDefaultButton).setOnClickListener { requestDefaultApp() }
@@ -211,7 +212,7 @@ class MainActivity : AppCompatActivity() {
         val unknown = t.name == t.address && t.address.none { it.isLetter() } && !t.address.contains(",")
         val single = !t.address.contains(",")
         val blocked = single && Prefs.isBlocked(this, t.address)
-        val options = mutableListOf(getString(R.string.move_to_private))
+        val options = mutableListOf(getString(R.string.select), getString(R.string.move_to_private))
         if (single) options.add(getString(if (blocked) R.string.unblock_number else R.string.block_number))
         options.add(getString(R.string.delete_conversation))
         if (unknown) options.add(0, getString(R.string.add_contact))
@@ -219,6 +220,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(t.name)
             .setItems(options.toTypedArray()) { _, which ->
                 when (options[which]) {
+                    getString(R.string.select) -> adapter.startSelection(t)
                     getString(R.string.add_contact) -> saveContact(t.address)
                     getString(R.string.move_to_private) -> moveToPrivate(t.address)
                     getString(R.string.block_number) -> confirmBlock(t.address)
@@ -229,6 +231,50 @@ class MainActivity : AppCompatActivity() {
                     else -> confirmDelete(t)
                 }
             }
+            .show()
+    }
+
+    // ---------- Kuchagua kwa mkupuo (ActionMode) ----------
+    private var cab: androidx.appcompat.view.ActionMode? = null
+
+    private fun onSelectionChanged() {
+        if (!adapter.selectMode) { cab?.finish(); return }
+        if (cab == null) cab = startSupportActionMode(cabCallback)
+        cab?.title = adapter.selected.size.toString()
+    }
+
+    private val cabCallback = object : androidx.appcompat.view.ActionMode.Callback {
+        override fun onCreateActionMode(mode: androidx.appcompat.view.ActionMode, menu: Menu): Boolean {
+            mode.menuInflater.inflate(R.menu.cab_select, menu); return true
+        }
+        override fun onPrepareActionMode(mode: androidx.appcompat.view.ActionMode, menu: Menu) = false
+        override fun onActionItemClicked(mode: androidx.appcompat.view.ActionMode, item: MenuItem): Boolean =
+            when (item.itemId) {
+                R.id.cab_select_all -> { adapter.selectAll(); true }
+                R.id.cab_delete -> { confirmBulkDelete(); true }
+                else -> false
+            }
+        override fun onDestroyActionMode(mode: androidx.appcompat.view.ActionMode) {
+            cab = null
+            if (adapter.selectMode) adapter.clearSelection()
+        }
+    }
+
+    private fun confirmBulkDelete() {
+        if (!SmsRepository.isDefaultSmsApp(this)) {
+            Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show(); return
+        }
+        val sel = adapter.selectedItems()
+        if (sel.isEmpty()) return
+        val ids = sel.map { it.threadId }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.delete_selected_title, sel.size))
+            .setMessage(R.string.delete_selected_body)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                cab?.finish()
+                io.execute { ids.forEach { SmsRepository.deleteThread(this, it) }; main.post { load() } }
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

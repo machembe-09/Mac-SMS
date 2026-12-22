@@ -89,6 +89,24 @@ class ThreadAdapter(
 
     fun itemAt(position: Int): Conversation? = items.getOrNull(position)
 
+    // ---------- Kuchagua kwa mkupuo ----------
+    val selected = LinkedHashSet<String>()
+    var selectMode = false; private set
+    var onSelectChange: (() -> Unit)? = null
+
+    fun startSelection(t: Conversation) {
+        selectMode = true; selected.clear(); selected.add(t.address)
+        notifyDataSetChanged(); onSelectChange?.invoke()
+    }
+    fun toggle(t: Conversation) {
+        if (!selected.add(t.address)) selected.remove(t.address)
+        if (selected.isEmpty()) selectMode = false
+        notifyDataSetChanged(); onSelectChange?.invoke()
+    }
+    fun selectAll() { items.forEach { selected.add(it.address) }; notifyDataSetChanged(); onSelectChange?.invoke() }
+    fun clearSelection() { selectMode = false; selected.clear(); notifyDataSetChanged(); onSelectChange?.invoke() }
+    fun selectedItems(): List<Conversation> = items.filter { selected.contains(it.address) }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         RowVH(LayoutInflater.from(parent.context).inflate(R.layout.item_thread, parent, false))
 
@@ -97,8 +115,16 @@ class ThreadAdapter(
     override fun onBindViewHolder(h: RowVH, position: Int) {
         val t = items[position]
         Bind.thread(h, t.name, t.snippet, t.date, t.unread)
-        h.itemView.setOnClickListener { onClick(t) }
-        h.itemView.setOnLongClickListener { onLongClick(t); true }
+        val sel = selectMode && selected.contains(t.address)
+        if (sel) {
+            h.itemView.setBackgroundColor(Look.alpha(Look.palette(h.itemView.context).fab, 0x55))
+        } else {
+            // rudisha mandharinyuma ya kawaida (yenye athari ya kugusa)
+            val ta = h.itemView.context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+            h.itemView.background = ta.getDrawable(0); ta.recycle()
+        }
+        h.itemView.setOnClickListener { if (selectMode) toggle(t) else onClick(t) }
+        h.itemView.setOnLongClickListener { if (selectMode) toggle(t) else onLongClick(t); true }
     }
 }
 
