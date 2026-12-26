@@ -37,6 +37,7 @@ class RelayService : Service() {
         if (Build.VERSION.SDK_INT >= 34) startForeground(1701, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(1701, n)
         watchdog(this)
+        RelayWorker.schedule(this)
         if (wl == null) wl = getSystemService(android.os.PowerManager::class.java).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "MacSMS:relay").apply { setReferenceCounted(false) }
         if (!running) {
             running = true
@@ -80,6 +81,9 @@ class RelayService : Service() {
 
 class RelayBootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (Relay.active(c)) try { RelayService.sync(c) } catch (_: Exception) { RelayService.watchdog(c) }
+        if (Relay.active(c)) {
+            RelayWorker.schedule(c)
+            try { RelayService.sync(c) } catch (_: Exception) { RelayService.watchdog(c) }
+        }
     }
 }
