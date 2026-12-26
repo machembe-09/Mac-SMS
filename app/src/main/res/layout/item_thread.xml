@@ -78,7 +78,7 @@
                 android:minWidth="20dp"
                 android:paddingStart="6dp"
                 android:paddingEnd="6dp"
-                android:textColor="@android:color/white"
+                android:textColor="@color/on_accent"
                 android:textSize="11sp"
                 android:visibility="gone" />
         </LinearLayout>

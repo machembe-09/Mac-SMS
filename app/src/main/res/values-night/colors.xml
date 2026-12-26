@@ -1,22 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_blue">#123B70</color>
-    <color name="brand_red">#D71920</color>
+    <color name="brand_blue">#002F94</color>
+    <color name="brand_green">#16C955</color>
+    <color name="brand_red">#D92D20</color>
     <color name="brand_white">#FFFFFF</color>
 
     <color name="primary">@color/brand_blue</color>
-    <color name="primary_dark">#0A1E38</color>
-    <color name="accent">#E8333A</color>
-    <color name="primary_text_link">#7FA8E0</color>
-    <color name="screen_bg">#0D1420</color>
-    <color name="banner">#1B2A40</color>
-    <color name="chat_bg">#0A101A</color>
-    <color name="input_bar">#131C2A</color>
-    <color name="bubble_in">#1E2A3B</color>
-    <color name="text_in">#E8EDF4</color>
-    <color name="meta_in">#97A3B4</color>
+    <color name="ui_primary">#8FB0FF</color>
+    <color name="ui_on_primary">#001B57</color>
+    <color name="on_accent">#001B57</color>
+    <color name="primary_dark">#001B57</color>
+    <color name="accent">#16C955</color>
+    <color name="primary_text_link">#8FB0FF</color>
+    <color name="screen_bg">#000F33</color>
+    <color name="banner">#12275C</color>
+    <color name="chat_bg">#000B26</color>
+    <color name="input_bar">#0A1D4A</color>
+    <color name="bubble_in">#12275C</color>
+    <color name="text_in">#EEF3FC</color>
+    <color name="meta_in">#A5B3D3</color>
     <color name="text_out">@color/brand_white</color>
-    <color name="meta_out">#B9CBE6</color>
-    <color name="failed">#FF5A60</color>
+    <color name="meta_out">#C9D6F5</color>
+    <color name="failed">#FF8A80</color>
     <color name="neutral_icon_bg">#5F6368</color>
 </resources>

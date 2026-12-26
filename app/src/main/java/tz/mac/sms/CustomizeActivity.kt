@@ -281,7 +281,7 @@ class CustomizeActivity : AppCompatActivity() {
             strip.addView(v, LinearLayout.LayoutParams(dp(64), dp(64)).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
         }
         swatch(GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.WHITE); setStroke(dp(1), Color.LTGRAY) }, false, "🎨") {
-            ColorPicker.show(this, getString(R.string.cz_wp_color), p.getInt(Look.KEY_WP_COLOR, 0xFF123B70.toInt()), allowReset = false) { c ->
+            ColorPicker.show(this, getString(R.string.cz_wp_color), p.getInt(Look.KEY_WP_COLOR, 0xFF002F94.toInt()), allowReset = false) { c ->
                 if (c != null) { Look.set(this, Look.KEY_WP_COLOR, c); Look.set(this, Look.KEY_WP_TYPE, "color"); render() }
             }
         }

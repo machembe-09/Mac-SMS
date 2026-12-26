@@ -17,7 +17,7 @@ import androidx.appcompat.app.AlertDialog
 
 /**
  * Kichagua rangi: rangi tayari (za Machembe kwanza), vitelezi vya kuchanganya rangi (Rangi/Ukali/Mwanga),
- * na kuandika namba ya rangi (#123B70). onPick(null) = rudisha rangi ya mandhari.
+ * na kuandika namba ya rangi (#002F94). onPick(null) = rudisha rangi ya mandhari.
  */
 object ColorPicker {
 

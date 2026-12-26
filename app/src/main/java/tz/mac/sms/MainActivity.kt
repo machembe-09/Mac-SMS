@@ -378,7 +378,7 @@ class MainActivity : AppCompatActivity() {
                     val action = if (dX < 0) Look.swipeLeft(this@MainActivity) else Look.swipeRight(this@MainActivity)
                     val v = vh.itemView
                     val color = when (action) {
-                        "delete" -> 0xFFD71920.toInt(); "private" -> 0xFF37474F.toInt(); else -> 0xFF123B70.toInt()
+                        "delete" -> 0xFFD92D20.toInt(); "private" -> 0xFF001B57.toInt(); else -> 0xFF0B7A35.toInt()
                     }
                     val paint = android.graphics.Paint().apply { this.color = color }
                     if (dX > 0) c.drawRect(v.left.toFloat(), v.top.toFloat(), v.left + dX, v.bottom.toFloat(), paint)

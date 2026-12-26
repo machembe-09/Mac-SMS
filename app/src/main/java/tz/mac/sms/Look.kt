@@ -63,26 +63,28 @@ object Look {
         "col_in", "col_in_text", "col_out", "col_out_text", "col_input", "col_input_text", "col_send"
     )
 
-    private const val BLUE = 0xFF123B70.toInt()
-    private const val BLUE_DARK = 0xFF0A1E38.toInt()
-    private const val RED = 0xFFD71920.toInt()
+    private const val BLUE = 0xFF002F94.toInt()
+    private const val BLUE_DARK = 0xFF001B57.toInt()
+    private const val GREEN = 0xFF16C955.toInt()
+    private const val GREEN_DARK = 0xFF0B7A35.toInt()
+    private const val RED = 0xFFD92D20.toInt()
     private const val WHITE = Color.WHITE
 
     private fun c(hex: String) = Color.parseColor(hex)
 
     val THEMES: List<LookTheme> = listOf(
-        LookTheme("system", R.string.theme_n_system, false, intArrayOf(WHITE), intArrayOf(c("#F2F5FA")), BLUE,
-            c("#14202E"), c("#5E6B7C"), c("#5E6B7C"), BLUE, WHITE, RED,
-            c("#E3E9F2"), c("#14202E"), BLUE, WHITE, c("#EEF2F7"), c("#14202E"), RED),
-        LookTheme("light", R.string.theme_n_light, false, intArrayOf(WHITE), intArrayOf(c("#F2F5FA")), BLUE,
-            c("#14202E"), c("#5E6B7C"), c("#5E6B7C"), BLUE, WHITE, RED,
-            c("#E3E9F2"), c("#14202E"), BLUE, WHITE, c("#EEF2F7"), c("#14202E"), RED),
-        LookTheme("dark", R.string.theme_n_dark, true, intArrayOf(c("#0D1420")), intArrayOf(c("#0A101A")), c("#0F2340"),
-            c("#E8EDF4"), c("#97A3B4"), c("#97A3B4"), c("#1D4E8F"), WHITE, c("#E8333A"),
-            c("#1E2A3B"), c("#E8EDF4"), c("#1D4E8F"), WHITE, c("#1A2433"), c("#E8EDF4"), c("#E8333A")),
+        LookTheme("system", R.string.theme_n_system, false, intArrayOf(WHITE), intArrayOf(c("#EEF3FC")), BLUE,
+            BLUE_DARK, c("#5B6785"), c("#5B6785"), BLUE, WHITE, GREEN,
+            c("#DFE8FA"), BLUE_DARK, BLUE, WHITE, c("#EEF3FC"), BLUE_DARK, GREEN),
+        LookTheme("light", R.string.theme_n_light, false, intArrayOf(WHITE), intArrayOf(c("#EEF3FC")), BLUE,
+            BLUE_DARK, c("#5B6785"), c("#5B6785"), BLUE, WHITE, GREEN,
+            c("#DFE8FA"), BLUE_DARK, BLUE, WHITE, c("#EEF3FC"), BLUE_DARK, GREEN),
+        LookTheme("dark", R.string.theme_n_dark, true, intArrayOf(c("#000F33")), intArrayOf(c("#000B26")), BLUE,
+            c("#EEF3FC"), c("#A5B3D3"), c("#A5B3D3"), c("#2B5FD0"), WHITE, GREEN,
+            c("#12275C"), c("#EEF3FC"), c("#1E4FC2"), WHITE, c("#0A1D4A"), c("#EEF3FC"), GREEN),
         LookTheme("machembe", R.string.theme_n_machembe, true, intArrayOf(BLUE, BLUE_DARK), intArrayOf(BLUE, BLUE_DARK), BLUE,
-            WHITE, c("#C9D8EE"), c("#FFD54F"), RED, WHITE, RED,
-            WHITE, c("#14202E"), RED, WHITE, WHITE, c("#14202E"), RED),
+            WHITE, c("#D3DDF0"), c("#8CEBAE"), GREEN_DARK, WHITE, GREEN,
+            WHITE, BLUE_DARK, GREEN, BLUE_DARK, WHITE, BLUE_DARK, GREEN),
         LookTheme("bahari", R.string.theme_n_bahari, true, intArrayOf(c("#0E4C92"), c("#1CA7EC")), intArrayOf(c("#0E4C92"), c("#1CA7EC")), c("#0E4C92"),
             WHITE, c("#E1F2FF"), c("#FFE082"), WHITE, c("#0E4C92"), c("#FF7A59"),
             WHITE, c("#0E2A47"), c("#FF7A59"), WHITE, c("#E8F4FD"), c("#0E2A47"), c("#FF7A59")),
@@ -95,14 +97,14 @@ object Look {
         LookTheme("msitu", R.string.theme_n_msitu, true, intArrayOf(c("#134E5E"), c("#71B280")), intArrayOf(c("#134E5E"), c("#71B280")), c("#134E5E"),
             WHITE, c("#E4F5E9"), c("#F4D35E"), c("#F4D35E"), c("#134E5E"), c("#F4D35E"),
             WHITE, c("#12343B"), c("#0B3C49"), WHITE, WHITE, c("#12343B"), c("#0B3C49")),
-        LookTheme("kifalme", R.string.theme_n_kifalme, true, intArrayOf(BLUE, RED), intArrayOf(BLUE, c("#7A1E3A")), BLUE,
-            WHITE, c("#F2DDE2"), c("#FFD54F"), WHITE, BLUE, c("#FFD54F"),
-            WHITE, c("#14202E"), c("#0C2A52"), WHITE, WHITE, c("#14202E"), RED),
+        LookTheme("kifalme", R.string.theme_n_kifalme, true, intArrayOf(BLUE, GREEN_DARK), intArrayOf(BLUE, GREEN_DARK), BLUE,
+            WHITE, c("#DDF6E6"), c("#B9F5CC"), WHITE, BLUE, WHITE,
+            WHITE, BLUE_DARK, BLUE_DARK, WHITE, WHITE, BLUE_DARK, GREEN),
     )
 
     /** Rangi za mandharinyuma (Mapambo → Mandharinyuma). */
     val GRADIENTS: List<IntArray> = listOf(
-        intArrayOf(BLUE, BLUE_DARK), intArrayOf(BLUE, RED), intArrayOf(c("#0E4C92"), c("#1CA7EC")),
+        intArrayOf(BLUE, BLUE_DARK), intArrayOf(BLUE, GREEN_DARK), intArrayOf(c("#0E4C92"), c("#1CA7EC")),
         intArrayOf(c("#FF7E5F"), c("#6A3093")), intArrayOf(c("#0F0C29"), c("#302B63")),
         intArrayOf(c("#134E5E"), c("#71B280")), intArrayOf(c("#F7971E"), c("#FFD200")),
         intArrayOf(c("#EE0979"), c("#FF6A00")), intArrayOf(c("#8E2DE2"), c("#4A00E0")),
@@ -112,15 +114,15 @@ object Look {
 
     /** Rangi za kuchagua kwa haraka (rangi za Machembe kwanza). */
     val SWATCHES: IntArray = intArrayOf(
-        BLUE, RED, WHITE, Color.BLACK, c("#0C2A52"), c("#1D4E8F"),
+        BLUE, GREEN, WHITE, Color.BLACK, BLUE_DARK, GREEN_DARK,
         c("#2E7DD7"), c("#4FC3F7"), c("#00BCD4"), c("#009688"), c("#4CAF50"), c("#8BC34A"),
-        c("#CDDC39"), c("#FFEB3B"), c("#FFC107"), c("#FF9800"), c("#FF5722"), c("#E91E63"),
+        c("#CDDC39"), c("#FFEB3B"), c("#FFC107"), c("#FF9800"), RED, c("#E91E63"),
         c("#C2185B"), c("#9C27B0"), c("#673AB7"), c("#3F51B5"), c("#795548"), c("#9E9E9E"),
         c("#607D8B"), c("#37474F"), c("#ECEFF1"), c("#FFCDD2"), c("#C8E6C9"), c("#BBDEFB"),
     )
 
     private val AVATAR_COLORS = intArrayOf(
-        BLUE, RED, c("#2E7DD7"), c("#009688"), c("#6A3093"), c("#FF7A59"), c("#0B3C49"), c("#C2185B")
+        BLUE, GREEN_DARK, c("#3E6FD9"), c("#0E7490"), c("#5B6785"), c("#96590A"), c("#334E9E"), c("#4A63B8")
     )
 
     // ---------- Akiba (cache) ----------
@@ -277,8 +279,8 @@ object Look {
         GradientDrawable(GradientDrawable.Orientation.TL_BR, arr)
 
     // ---------- Rangi saidizi ----------
-    fun isDark(color: Int) = ColorUtils.calculateLuminance(color) < 0.45
-    fun onColor(color: Int) = if (isDark(color)) Color.WHITE else 0xFF14202E.toInt()
+    fun isDark(color: Int) = ColorUtils.calculateLuminance(color) < 0.40
+    fun onColor(color: Int) = if (isDark(color)) Color.WHITE else 0xFF001B57.toInt()
     fun darken(color: Int, f: Float = 0.25f) = ColorUtils.blendARGB(color, Color.BLACK, f)
     fun alpha(color: Int, a: Int) = ColorUtils.setAlphaComponent(color, a)
 

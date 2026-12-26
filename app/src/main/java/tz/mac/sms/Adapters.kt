@@ -69,7 +69,7 @@ object Bind {
         // Mtindo wa "Mpaka tu" hauna rangi ndani: maandishi yachukue rangi ya mpaka
         val textColor = if (style == 7) bg else fg
         body.setTextColor(textColor)
-        meta.setTextColor(if (failed) 0xFFD71920.toInt() else Look.alpha(textColor, 0xB0))
+        meta.setTextColor(if (failed) (if (Look.isDark(bg)) 0xFFFFA39B else 0xFFB42318).toInt() else Look.alpha(textColor, 0xB0))
         Style.apply(body, 15f)
         Style.apply(meta, 11f)
     }
