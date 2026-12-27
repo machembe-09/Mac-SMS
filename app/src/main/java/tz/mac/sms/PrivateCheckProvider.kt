@@ -34,6 +34,8 @@ class PrivateCheckProvider : ContentProvider() {
         if (!allowed(ctx)) return null
         // Mteja wa Mac-POS: jina na deni. "fresh" huuliza seva deni la sasa hivi (namba moja).
         val kind = uri.lastPathSegment
+        // Mac-Call inauliza: simu hii inatuma kumbukumbu Mac Ofisi? (ikiwa ndiyo, haihifadhi rekodi)
+        if (kind == "office") return MatrixCursor(arrayOf("office")).apply { if (OfficeLog.on(ctx)) addRow(arrayOf<Any>(1)) }
         if (kind == "caller" || kind == "fresh") {
             val res = MatrixCursor(arrayOf("n", "name", "debt", "since", "at"))
             if (!Callers.on(ctx)) return res

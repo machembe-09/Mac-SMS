@@ -138,8 +138,39 @@ object OfficeLog {
         sp(c).edit().putLong("sms", smsLast).putLong("call", callLast).apply()
 
         heartbeat(c, d)
+        val recMsg = try { boxSync(c, d) } catch (_: Exception) { null }
         try { recSync(c, d) } catch (_: Exception) { }
-        setStatus(c, if (!can(c, Manifest.permission.READ_CALL_LOG)) "Inatuma SMS tu (ruhusa ya simu haijatolewa)" else if (bad > 0) "Imeruka $bad zilizokataliwa na seva" else if (rows.length() > 0) "Imetuma ${rows.length()}" else "Inaendelea")
+        setStatus(c, if (!can(c, Manifest.permission.READ_CALL_LOG)) "Inatuma SMS tu (ruhusa ya simu haijatolewa)" else if (recMsg != null) recMsg else if (bad > 0) "Imeruka $bad zilizokataliwa na seva" else if (rows.length() > 0) "Imetuma ${rows.length()}" else "Inaendelea")
+    }
+
+    /** Rekodi zinazosubiri ndani ya Mac-Call: hutumwa kwenye seva, kisha hufutwa kwenye simu papo hapo. Hurudisha ujumbe wa tatizo, au null. */
+    private fun boxSync(c: Context, d: String): String? {
+        val base = Uri.parse("content://tz.mac.call.rec/list")
+        class R(val name: String, val at: Long, val dur: Long, val size: Long)
+        val l = ArrayList<R>()
+        c.contentResolver.query(base, null, null, null, null)?.use { q ->
+            while (q.moveToNext()) l.add(R(q.getString(0), q.getLong(1), q.getLong(2), q.getLong(3)))
+        }
+        var big = 0; var n = 0
+        for (r in l) {
+            if (n >= 3) break
+            if (r.size !in 1..(45L * 1024 * 1024)) { big++; continue }
+            val u = Uri.parse("content://tz.mac.call.rec").buildUpon().appendPath(r.name).build()
+            // Tayari iko seva (ilitumwa lakini haikufutwa): futa tu
+            val done = Relay.api(c, "POST", "/rest/v1/rpc/office_rec_done", JSONObject().put("p_names", JSONArray().put(r.name)).toString())
+            if (done.first !in 200..299) return "Rekodi: seva HTTP ${done.first}"
+            if (JSONArray(done.second).length() == 0) {
+                val obj = "$d/${r.at}-${r.at / 1000}.m4a"
+                val code = Relay.upload(c, "office-rec/$obj", "audio/mp4", r.size) { c.contentResolver.openInputStream(u) }
+                if (code !in 200..299 && code != 409) return "Rekodi: imeshindwa kupakia (HTTP $code)"
+                val row = JSONObject().put("id", "r-$d-${r.at}").put("name", r.name.take(160)).put("at", iso(r.at))
+                    .put("dur", (r.dur / 1000).coerceIn(0, 86400)).put("size", r.size).put("path", obj)
+                val x = Relay.api(c, "POST", "/rest/v1/office_rec", JSONArray().put(row).toString(), "resolution=ignore-duplicates,return=minimal")
+                if (x.first !in 200..299) return "Rekodi: seva HTTP ${x.first}"
+            }
+            c.contentResolver.delete(u, null, null); n++
+        }
+        return if (big > 0) "Rekodi $big ni ndefu mno kutumwa" else null
     }
 
     /** Rekodi za simu za Mac-Call (folda Recordings/Mac-Call): hupakiwa kwenye seva, moja moja. */
