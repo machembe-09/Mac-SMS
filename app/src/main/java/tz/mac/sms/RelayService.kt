@@ -47,6 +47,7 @@ class RelayService : Service() {
                     try { wl?.acquire(2 * 60_000L) } catch (_: Exception) { }
                     if (Relay.on(this)) try { Relay.poll(this) } catch (e: Exception) { Relay.setStatus(this, "Hakuna mtandao") }
                     try { OfficeLog.sync(this) } catch (e: Exception) { }
+                    try { Callers.sync(this) } catch (e: Exception) { }
                     try { Thread.sleep(15000) } catch (_: InterruptedException) { }
                 }
                 running = false

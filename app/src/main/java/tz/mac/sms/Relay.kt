@@ -19,8 +19,10 @@ object Relay {
     fun pass(c: Context) = sp(c).getString("pass", "") ?: ""
     fun sent(c: Context) = sp(c).getInt("sent", 0)
     fun status(c: Context) = sp(c).getString("status", "Haijaanza") ?: ""
-    fun save(c: Context, on: Boolean, user: String, pass: String) =
+    fun save(c: Context, on: Boolean, user: String, pass: String) {
+        if (user.trim().lowercase() != user(c) || pass != pass(c)) token = null // akaunti imebadilika: ingia upya
         sp(c).edit().putBoolean("on", on).putString("user", user.trim().lowercase()).putString("pass", pass).apply()
+    }
     fun setStatus(c: Context, s: String) =
         sp(c).edit().putString("status", s + " (" + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + ")").apply()
     private fun addSent(c: Context) = sp(c).edit().putInt("sent", sent(c) + 1).apply()

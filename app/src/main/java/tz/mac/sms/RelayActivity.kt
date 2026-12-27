@@ -20,7 +20,7 @@ class RelayActivity : AppCompatActivity() {
     private lateinit var st: TextView
     private val h = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
-        override fun run() { st.text = (if (getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) "Betri: imeruhusiwa isizimwe ✓\n" else "Betri: bado inaweza kuzimwa na simu (bonyeza kitufe cha betri chini)\n") + "SMS za kampuni: " + Relay.status(this@RelayActivity) + "\nZilizotumwa: " + Relay.sent(this@RelayActivity) + "\n\nMac Ofisi: " + OfficeLog.status(this@RelayActivity) + "\nKumbukumbu zilizotumwa: " + OfficeLog.sent(this@RelayActivity); h.postDelayed(this, 2000) }
+        override fun run() { st.text = (if (getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) "Betri: imeruhusiwa isizimwe ✓\n" else "Betri: bado inaweza kuzimwa na simu (bonyeza kitufe cha betri chini)\n") + "SMS za kampuni: " + Relay.status(this@RelayActivity) + "\nZilizotumwa: " + Relay.sent(this@RelayActivity) + "\n\nMac Ofisi: " + OfficeLog.status(this@RelayActivity) + "\nKumbukumbu zilizotumwa: " + OfficeLog.sent(this@RelayActivity) + "\n\nWateja wa Mac-POS kwa Mac-Call: " + Callers.count(this@RelayActivity) + (Callers.lastAt(this@RelayActivity).takeIf { it > 0 }?.let { " (" + java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.US).format(java.util.Date(it)) + ")" } ?: ""); h.postDelayed(this, 2000) }
     }
 
     override fun onCreate(b: Bundle?) {
@@ -40,6 +40,9 @@ class RelayActivity : AppCompatActivity() {
         val ofs = Switch(this).apply { text = "Tuma kumbukumbu za SMS na simu za simu hii kwa Mkurugenzi (Mac Ofisi)"; isChecked = OfficeLog.on(this@RelayActivity); setPadding(0, p / 2, 0, p) }
         col.addView(ofs)
         col.addView(tv("Mac Ofisi: SMS zinazoingia na kutoka, na simu zote za simu hii, zinaonekana kwenye app ya Mac Ofisi ya Mkurugenzi. Zinaanza kutumwa tangu ulipowasha. SMS za Private hazitumwi. Wajulishe wanaotumia simu hii.", 13f))
+        val cal = Switch(this).apply { text = "Onyesha jina na deni la mteja kwenye Mac-Call simu inapoita"; isChecked = Callers.enabled(this@RelayActivity); setPadding(0, p / 2, 0, p / 2) }
+        col.addView(cal)
+        col.addView(tv("Inahitaji username na password hapo juu tu. Si lazima kuwasha SMS za kampuni kwenye simu hii; iwake kwenye simu ya ofisi pekee.", 13f))
         val save = Button(this).apply { text = "Hifadhi" }
         col.addView(save)
         st = tv("", 14f); col.addView(st)
@@ -53,6 +56,15 @@ class RelayActivity : AppCompatActivity() {
                 Toast.makeText(this, "Weka username na password", Toast.LENGTH_LONG).show(); return@setOnClickListener
             }
             Relay.save(this, sw.isChecked, u.text.toString(), pw.text.toString())
+            Callers.setOn(this, cal.isChecked)
+            if (Callers.on(this)) {
+                RelayWorker.schedule(this)
+                val app = applicationContext
+                Thread {
+                    val ok = try { Callers.sync(app, true) } catch (_: Exception) { false }
+                    h.post { Toast.makeText(app, if (ok) "Wateja " + Callers.count(app) + " wa Mac-POS wamepakuliwa" else "Wateja hawajapakuliwa: angalia username, password na mtandao", Toast.LENGTH_LONG).show() }
+                }.start()
+            }
             val need = ArrayList<String>()
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.SEND_SMS)
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS)

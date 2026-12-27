@@ -32,6 +32,19 @@ class PrivateCheckProvider : ContentProvider() {
                        selectionArgs: Array<out String>?, sortOrder: String?): Cursor? {
         val ctx = context ?: return null
         if (!allowed(ctx)) return null
+        // Mteja wa Mac-POS: jina na deni. "fresh" huuliza seva deni la sasa hivi (namba moja).
+        val kind = uri.lastPathSegment
+        if (kind == "caller" || kind == "fresh") {
+            val res = MatrixCursor(arrayOf("n", "name", "debt", "since", "at"))
+            if (!Callers.on(ctx)) return res
+            selectionArgs?.forEach { n ->
+                if (n.isNotBlank() && !Prefs.isPrivate(ctx, n)) {
+                    val v = (if (kind == "fresh") Callers.fresh(ctx, n) else null) ?: Callers.find(ctx, n)
+                    if (v != null) res.addRow(arrayOf<Any>(n, v.name, v.debt, v.since, Callers.lastAt(ctx)))
+                }
+            }
+            return res
+        }
         val out = MatrixCursor(arrayOf("n"))
         selectionArgs?.forEach { n -> if (n.isNotBlank() && Prefs.isPrivate(ctx, n)) out.addRow(arrayOf(n)) }
         return out
