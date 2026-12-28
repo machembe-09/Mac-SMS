@@ -11,4 +11,10 @@
         <item name="android:windowBackground">@color/screen_bg</item>
         <item name="android:colorBackground">@color/screen_bg</item>
     </style>
+    <style name="TextAppearance.MacSms.Tab" parent="TextAppearance.MaterialComponents.Button">
+        <item name="textAllCaps">false</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
 </resources>

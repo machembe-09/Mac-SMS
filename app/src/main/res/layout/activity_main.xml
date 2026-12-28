@@ -35,6 +35,15 @@
                 android:text="@string/make_default" />
         </LinearLayout>
 
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabs"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            app:tabGravity="fill"
+            app:tabIndicatorHeight="3dp"
+            app:tabMode="fixed"
+            app:tabTextAppearance="@style/TextAppearance.MacSms.Tab" />
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">

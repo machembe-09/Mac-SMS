@@ -107,6 +107,7 @@ object Relay {
             val cl = http("PATCH", "/rest/v1/sms_queue?id=eq.$id&status=eq.pending", """{"status":"sending"}""", true, "return=representation")
             if (cl.first !in 200..299 || JSONArray(cl.second).length() == 0) continue
             try {
+                Office.add(c, listOf(o.getString("to_num"))) // iingie kwenye kundi la Ofisi kabla haijaonekana
                 SmsSender.send(c, o.getString("to_num"), o.getString("body"), null)
                 http("PATCH", "/rest/v1/sms_queue?id=eq.$id",
                     JSONObject().put("status", "sent").put("sent_at", utcNow()).toString(), true)

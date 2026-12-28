@@ -30,6 +30,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var list: RecyclerView
     private lateinit var emptyText: TextView
     private lateinit var defaultBanner: View
+    private lateinit var tabs: com.google.android.material.tabs.TabLayout
+    private var all: List<Conversation> = emptyList() // makundi yote mawili
+    @Volatile private var syncing = false
     private val adapter = ThreadAdapter(
         onClick = { openConversation(it.threadId, it.address) },
         onLongClick = { threadOptions(it) }
@@ -73,7 +76,8 @@ class MainActivity : AppCompatActivity() {
         list.itemAnimator = null
         list.setItemViewCacheSize(20)
         // Onyesha orodha ya mwisho papo hapo; mpya inapakiwa nyuma
-        SmsRepository.lastNormal?.let { adapter.submit(it) }
+        setupTabs()
+        SmsRepository.lastNormal?.let { all = it; showTab() }
         adapter.onSelectChange = { onSelectionChanged() }
         setupSwipe()
 
@@ -92,6 +96,7 @@ class MainActivity : AppCompatActivity() {
         applyLook()
         contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
         load()
+        syncOffice()
     }
 
     override fun onPause() {
@@ -159,6 +164,59 @@ class MainActivity : AppCompatActivity() {
         defaultAppLauncher.launch(intent)
     }
 
+    // ---------- Makundi: Binafsi na Ofisi (Wateja) ----------
+    private fun setupTabs() {
+        tabs = findViewById(R.id.tabs)
+        for (i in 0..1) tabs.addTab(tabs.newTab(), i, i == Office.tab(this))
+        tabs.addOnTabSelectedListener(object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) {
+                Office.setTab(this@MainActivity, tab.position)
+                if (adapter.selectMode) adapter.clearSelection()
+                showTab()
+                list.scrollToPosition(0)
+            }
+            override fun onTabUnselected(tab: com.google.android.material.tabs.TabLayout.Tab) {}
+            override fun onTabReselected(tab: com.google.android.material.tabs.TabLayout.Tab) { list.scrollToPosition(0) }
+        })
+    }
+
+    private fun showTab() {
+        val isOffice = Office.checker(this)
+        val (office, personal) = all.partition { isOffice(it.address) }
+        val onOffice = Office.tab(this) == 1
+        // Mteja asiye kwenye Contacts aonekane kwa jina lake la Mac POS
+        val shown = if (!onOffice) personal else office.map { t ->
+            if (t.name == t.address) Callers.find(this, t.address)?.let { t.copy(name = it.name) } ?: t else t
+        }
+        adapter.submit(shown)
+        fun label(res: Int, l: List<Conversation>): String {
+            val n = l.sumOf { it.unread }
+            return getString(res) + if (n > 0) "  •  $n" else ""
+        }
+        tabs.getTabAt(0)?.text = label(R.string.tab_personal, personal)
+        tabs.getTabAt(1)?.text = label(R.string.tab_office, office)
+        emptyText.setText(if (onOffice) R.string.empty_office else R.string.empty)
+        emptyText.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    /** Orodha ya wateja inapakuliwa nyuma; ikibadilika mazungumzo yanapangwa upya. */
+    private fun syncOffice() {
+        if (syncing) return
+        syncing = true
+        val app = applicationContext
+        Thread {
+            val changed = try { Office.sync(app) } catch (_: Exception) { false }
+            syncing = false
+            if (changed) main.post { if (!isDestroyed) showTab() }
+        }.start()
+    }
+
+    private fun moveOffice(t: Conversation, office: Boolean) {
+        Office.move(this, t.address, office)
+        Toast.makeText(this, getString(if (office) R.string.moved_to_office else R.string.moved_to_personal, t.name), Toast.LENGTH_SHORT).show()
+        showTab()
+    }
+
     // ---------- Orodha ----------
     private fun load() {
         if (loading) { loadAgain = true; return }
@@ -169,8 +227,8 @@ class MainActivity : AppCompatActivity() {
                 SmsRepository.getThreads(this, Filter.NORMAL)
             } catch (_: SecurityException) { emptyList() }
             main.post {
-                adapter.submit(threads)
-                emptyText.visibility = if (threads.isEmpty()) View.VISIBLE else View.GONE
+                all = threads
+                showTab()
                 loading = false
                 if (loadAgain) { loadAgain = false; load() }
             }
@@ -209,10 +267,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun threadOptions(t: Conversation) {
-        val unknown = t.name == t.address && t.address.none { it.isLetter() } && !t.address.contains(",")
+        val unknown = SmsRepository.contactMap(this)[Prefs.normalize(t.address)] == null && t.address.none { it.isLetter() } && !t.address.contains(",")
         val single = !t.address.contains(",")
         val blocked = single && Prefs.isBlocked(this, t.address)
-        val options = mutableListOf(getString(R.string.select), getString(R.string.move_to_private))
+        val isOffice = Office.checker(this)(t.address)
+        val options = mutableListOf(getString(R.string.select))
+        if (single) options.add(getString(if (isOffice) R.string.move_to_personal else R.string.move_to_office))
+        options.add(getString(R.string.move_to_private))
         if (single) options.add(getString(if (blocked) R.string.unblock_number else R.string.block_number))
         options.add(getString(R.string.delete_conversation))
         if (unknown) options.add(0, getString(R.string.add_contact))
@@ -222,6 +283,8 @@ class MainActivity : AppCompatActivity() {
                 when (options[which]) {
                     getString(R.string.select) -> adapter.startSelection(t)
                     getString(R.string.add_contact) -> saveContact(t.address)
+                    getString(R.string.move_to_office) -> moveOffice(t, true)
+                    getString(R.string.move_to_personal) -> moveOffice(t, false)
                     getString(R.string.move_to_private) -> moveToPrivate(t.address)
                     getString(R.string.block_number) -> confirmBlock(t.address)
                     getString(R.string.unblock_number) -> {
@@ -333,6 +396,10 @@ class MainActivity : AppCompatActivity() {
         invalidateOptionsMenu()
         findViewById<View>(android.R.id.content).background = Look.background(this, chat = false)
         emptyText.setTextColor(p.summary)
+        val fg = Look.onColor(p.toolbar)
+        tabs.setBackgroundColor(p.toolbar)
+        tabs.setTabTextColors(Look.alpha(fg, 190), fg)
+        tabs.setSelectedTabIndicatorColor(if (p.fab == p.toolbar) fg else p.fab)
         findViewById<FloatingActionButton>(R.id.newMessageFab).apply {
             backgroundTintList = android.content.res.ColorStateList.valueOf(p.fab)
             imageTintList = android.content.res.ColorStateList.valueOf(Look.onColor(p.fab))
