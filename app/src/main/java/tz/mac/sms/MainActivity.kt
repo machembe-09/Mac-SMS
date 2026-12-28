@@ -363,6 +363,8 @@ class MainActivity : AppCompatActivity() {
             .setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE)
             .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, address)
             .putExtra("finishActivityOnSaveCompleted", true)
+        // Mac-Contacts kwanza; kama haipo, app ya anwani ya simu
+        try { addContact.launch(Intent(i).setPackage("tz.mac.contacts")); return } catch (_: Exception) { }
         try { addContact.launch(i) } catch (_: Exception) {
             Toast.makeText(this, R.string.add_contact_failed, Toast.LENGTH_SHORT).show()
         }
