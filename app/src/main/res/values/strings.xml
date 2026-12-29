@@ -236,10 +236,16 @@
     <string name="delete_selected_body">The selected conversations and all their messages will be permanently deleted.</string>
     <string name="delete_selected_msg_body">%1$d selected message(s) will be permanently deleted.</string>
     <string name="tab_personal">Personal</string>
-    <string name="tab_office">Office (Customers)</string>
-    <string name="empty_office">No customer messages yet.\nOpen Settings, Company SMS, and enter your Mac POS username and password. You can also long-press any conversation and choose \"Move to Office\".</string>
-    <string name="move_to_office">Move to Office</string>
+    <string name="tab_office">Customers</string>
+    <string name="tab_suppliers">Suppliers</string>
+    <string name="empty_suppliers">No supplier messages yet.\nSuppliers saved in Mac POS appear here by themselves. You can also long-press conversations and move them here.</string>
+    <string name="move_to_suppliers">Move to Suppliers</string>
+    <string name="moved_to_suppliers">%1$s moved to Suppliers</string>
+    <string name="move_group">Move</string>
+    <string name="n_conversations">%1$d conversations</string>
+    <string name="empty_office">No customer messages yet.\nOpen Settings, Company SMS, and enter your Mac POS username and password. You can also long-press any conversation and choose \"Move to Customers\".</string>
+    <string name="move_to_office">Move to Customers</string>
     <string name="move_to_personal">Move to Personal</string>
-    <string name="moved_to_office">%1$s moved to Office</string>
+    <string name="moved_to_office">%1$s moved to Customers</string>
     <string name="moved_to_personal">%1$s moved to Personal</string>
 </resources>

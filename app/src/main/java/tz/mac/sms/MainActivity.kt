@@ -31,7 +31,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyText: TextView
     private lateinit var defaultBanner: View
     private lateinit var tabs: com.google.android.material.tabs.TabLayout
-    private var all: List<Conversation> = emptyList() // makundi yote mawili
+    private var all: List<Conversation> = emptyList() // makundi yote
     @Volatile private var syncing = false
     private val adapter = ThreadAdapter(
         onClick = { openConversation(it.threadId, it.address) },
@@ -164,10 +164,10 @@ class MainActivity : AppCompatActivity() {
         defaultAppLauncher.launch(intent)
     }
 
-    // ---------- Makundi: Binafsi na Ofisi (Wateja) ----------
+    // ---------- Makundi: Binafsi, Wateja na Wasambazaji ----------
     private fun setupTabs() {
         tabs = findViewById(R.id.tabs)
-        for (i in 0..1) tabs.addTab(tabs.newTab(), i, i == Office.tab(this))
+        for (i in 0..2) tabs.addTab(tabs.newTab(), i, i == Office.tab(this))
         tabs.addOnTabSelectedListener(object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) {
                 Office.setTab(this@MainActivity, tab.position)
@@ -181,21 +181,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTab() {
-        val isOffice = Office.checker(this)
-        val (office, personal) = all.partition { isOffice(it.address) }
-        val onOffice = Office.tab(this) == 1
-        // Mteja asiye kwenye Contacts aonekane kwa jina lake la Mac POS
-        val shown = if (!onOffice) personal else office.map { t ->
-            if (t.name == t.address) Callers.find(this, t.address)?.let { t.copy(name = it.name) } ?: t else t
+        val group = Office.checker(this)
+        val g = all.groupBy { group(it.address) }
+        val on = Office.tab(this).coerceIn(0, 2)
+        // Asiye kwenye Contacts aonekane kwa jina lake la Mac POS
+        val shown = (g[on] ?: emptyList()).map { t ->
+            if (on == Office.PERSONAL || t.name != t.address) return@map t
+            val n = if (on == Office.SUPPLIERS) Office.suppliers(this)[Prefs.normalize(t.address)] else Callers.find(this, t.address)?.name
+            if (n.isNullOrBlank()) t else t.copy(name = n)
         }
         adapter.submit(shown)
-        fun label(res: Int, l: List<Conversation>): String {
-            val n = l.sumOf { it.unread }
-            return getString(res) + if (n > 0) "  •  $n" else ""
+        listOf(R.string.tab_personal, R.string.tab_office, R.string.tab_suppliers).forEachIndexed { i, res ->
+            val n = g[i]?.sumOf { it.unread } ?: 0
+            tabs.getTabAt(i)?.text = getString(res) + if (n > 0) " • $n" else ""
         }
-        tabs.getTabAt(0)?.text = label(R.string.tab_personal, personal)
-        tabs.getTabAt(1)?.text = label(R.string.tab_office, office)
-        emptyText.setText(if (onOffice) R.string.empty_office else R.string.empty)
+        emptyText.setText(when (on) { Office.CUSTOMERS -> R.string.empty_office; Office.SUPPLIERS -> R.string.empty_suppliers; else -> R.string.empty })
         emptyText.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
     }
 
@@ -211,10 +211,27 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun moveOffice(t: Conversation, office: Boolean) {
-        Office.move(this, t.address, office)
-        Toast.makeText(this, getString(if (office) R.string.moved_to_office else R.string.moved_to_personal, t.name), Toast.LENGTH_SHORT).show()
+    private val moveLabels = listOf(R.string.move_to_personal, R.string.move_to_office, R.string.move_to_suppliers)
+
+    private fun moveGroup(l: List<Conversation>, group: Int) {
+        val ok = l.filter { !it.address.contains(",") } // mazungumzo ya watu wengi hubaki Binafsi
+        if (ok.isEmpty()) return
+        Office.move(this, ok.map { it.address }, group)
+        val who = if (ok.size == 1) ok[0].name else getString(R.string.n_conversations, ok.size)
+        val msg = listOf(R.string.moved_to_personal, R.string.moved_to_office, R.string.moved_to_suppliers)[group]
+        Toast.makeText(this, getString(msg, who), Toast.LENGTH_SHORT).show()
         showTab()
+    }
+
+    /** Uliowachagua kwa mkupuo wahamishwe pamoja. */
+    private fun moveSelected() {
+        val sel = adapter.selectedItems(); if (sel.isEmpty()) return
+        val to = (0..2).filter { it != Office.tab(this) }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.n_conversations, sel.size))
+            .setItems(to.map { getString(moveLabels[it]) }.toTypedArray()) { _, w -> cab?.finish(); moveGroup(sel, to[w]) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     // ---------- Orodha ----------
@@ -270,9 +287,9 @@ class MainActivity : AppCompatActivity() {
         val unknown = SmsRepository.contactMap(this)[Prefs.normalize(t.address)] == null && t.address.none { it.isLetter() } && !t.address.contains(",")
         val single = !t.address.contains(",")
         val blocked = single && Prefs.isBlocked(this, t.address)
-        val isOffice = Office.checker(this)(t.address)
+        val now = Office.checker(this)(t.address)
         val options = mutableListOf(getString(R.string.select))
-        if (single) options.add(getString(if (isOffice) R.string.move_to_personal else R.string.move_to_office))
+        if (single) moveLabels.forEachIndexed { g, r -> if (g != now) options.add(getString(r)) }
         options.add(getString(R.string.move_to_private))
         if (single) options.add(getString(if (blocked) R.string.unblock_number else R.string.block_number))
         options.add(getString(R.string.delete_conversation))
@@ -283,8 +300,9 @@ class MainActivity : AppCompatActivity() {
                 when (options[which]) {
                     getString(R.string.select) -> adapter.startSelection(t)
                     getString(R.string.add_contact) -> saveContact(t.address)
-                    getString(R.string.move_to_office) -> moveOffice(t, true)
-                    getString(R.string.move_to_personal) -> moveOffice(t, false)
+                    getString(R.string.move_to_office) -> moveGroup(listOf(t), Office.CUSTOMERS)
+                    getString(R.string.move_to_suppliers) -> moveGroup(listOf(t), Office.SUPPLIERS)
+                    getString(R.string.move_to_personal) -> moveGroup(listOf(t), Office.PERSONAL)
                     getString(R.string.move_to_private) -> moveToPrivate(t.address)
                     getString(R.string.block_number) -> confirmBlock(t.address)
                     getString(R.string.unblock_number) -> {
@@ -314,6 +332,7 @@ class MainActivity : AppCompatActivity() {
         override fun onActionItemClicked(mode: androidx.appcompat.view.ActionMode, item: MenuItem): Boolean =
             when (item.itemId) {
                 R.id.cab_select_all -> { adapter.selectAll(); true }
+                R.id.cab_move -> { moveSelected(); true }
                 R.id.cab_delete -> { confirmBulkDelete(); true }
                 else -> false
             }

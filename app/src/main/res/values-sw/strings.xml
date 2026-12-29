@@ -235,10 +235,16 @@
     <string name="delete_selected_body">Mazungumzo uliyochagua na ujumbe wake wote utafutwa kabisa.</string>
     <string name="delete_selected_msg_body">Ujumbe %1$d uliochagua utafutwa kabisa.</string>
     <string name="tab_personal">Binafsi</string>
-    <string name="tab_office">Ofisi (Wateja)</string>
-    <string name="empty_office">Hakuna meseji za wateja bado.\nFungua Mipangilio, SMS za kampuni, kisha weka username na password ya Mac POS. Pia unaweza kubonyeza mazungumzo kwa muda mrefu na kuchagua \"Hamisha kwenda Ofisi\".</string>
-    <string name="move_to_office">Hamisha kwenda Ofisi</string>
+    <string name="tab_office">Wateja</string>
+    <string name="tab_suppliers">Wasambazaji</string>
+    <string name="empty_suppliers">Hakuna meseji za wasambazaji bado.\nWasambazaji walio kwenye Mac POS huingia hapa wenyewe. Pia unaweza kubonyeza mazungumzo kwa muda mrefu na kuyahamishia hapa.</string>
+    <string name="move_to_suppliers">Hamisha kwenda Wasambazaji</string>
+    <string name="moved_to_suppliers">%1$s kwenda Wasambazaji</string>
+    <string name="move_group">Hamisha</string>
+    <string name="n_conversations">Mazungumzo %1$d</string>
+    <string name="empty_office">Hakuna meseji za wateja bado.\nFungua Mipangilio, SMS za kampuni, kisha weka username na password ya Mac POS. Pia unaweza kubonyeza mazungumzo kwa muda mrefu na kuchagua \"Hamisha kwenda Wateja\".</string>
+    <string name="move_to_office">Hamisha kwenda Wateja</string>
     <string name="move_to_personal">Hamisha kwenda Binafsi</string>
-    <string name="moved_to_office">%1$s amehamishiwa Ofisi</string>
-    <string name="moved_to_personal">%1$s amehamishiwa Binafsi</string>
+    <string name="moved_to_office">%1$s kwenda Wateja</string>
+    <string name="moved_to_personal">%1$s kwenda Binafsi</string>
 </resources>

@@ -4,8 +4,8 @@ import android.content.Context
 import org.json.JSONArray
 
 /**
- * Kundi la "Ofisi (Wateja)" kwenye orodha kuu. Mazungumzo ni ya ofisi ikiwa namba ni ya mteja wa Mac POS,
- * au iliwahi kutumiwa SMS ya kampuni. Uamuzi wako mwenyewe (Hamisha) hushinda yote.
+ * Makundi ya orodha kuu: Binafsi, Wateja na Wasambazaji. Mazungumzo ni ya wateja ikiwa namba ni ya mteja wa Mac POS
+ * au iliwahi kutumiwa SMS ya kampuni; ni ya wasambazaji ikiwa namba iko kwenye Wasambazaji wa Mac POS. Uamuzi wako mwenyewe (Hamisha) hushinda yote.
  */
 object Office {
     private const val EVERY = 10 * 60_000L
@@ -16,26 +16,51 @@ object Office {
     fun tab(c: Context): Int { if (tab < 0) tab = sp(c).getInt("tab", 0); return tab }
     fun setTab(c: Context, t: Int) { tab = t; sp(c).edit().putInt("tab", t).apply() }
 
-    /** Hukagua kwa mkupuo: seti zinasomwa mara moja kwa orodha nzima. */
-    fun checker(c: Context): (String) -> Boolean {
-        val nums = set(c, "nums"); val yes = set(c, "in"); val no = set(c, "out")
+    const val PERSONAL = 0; const val CUSTOMERS = 1; const val SUPPLIERS = 2
+
+    /** Hukagua kwa mkupuo: seti zinasomwa mara moja kwa orodha nzima. Msambazaji hutangulia mteja. */
+    fun checker(c: Context): (String) -> Int {
+        val nums = set(c, "nums"); val yes = set(c, "in"); val no = set(c, "out"); val sup = set(c, "sup"); val pos = suppliers(c)
         return { address ->
             val k = Prefs.normalize(address)
             when {
-                address.contains(",") -> false // mazungumzo ya watu wengi
-                k in no -> false
-                k in yes || k in nums -> true
-                else -> Callers.find(c, address) != null
+                address.contains(",") -> PERSONAL // mazungumzo ya watu wengi
+                k in no -> PERSONAL
+                k in sup -> SUPPLIERS
+                k in yes -> CUSTOMERS
+                k in pos -> SUPPLIERS
+                k in nums || Callers.find(c, address) != null -> CUSTOMERS
+                else -> PERSONAL
             }
         }
     }
 
-    /** Mtumiaji amehamisha mwenyewe. */
-    fun move(c: Context, address: String, office: Boolean) {
-        val k = Prefs.normalize(address)
-        val yes = HashSet(set(c, "in")); val no = HashSet(set(c, "out"))
-        if (office) { yes.add(k); no.remove(k) } else { no.add(k); yes.remove(k) }
-        sp(c).edit().putStringSet("in", yes).putStringSet("out", no).apply()
+    /** Mtumiaji amehamisha mwenyewe: namba hukaa kwenye kundi moja tu. */
+    fun move(c: Context, addresses: Collection<String>, group: Int) {
+        val ks = addresses.filter { !it.contains(",") }.map { Prefs.normalize(it) }.toSet()
+        val e = sp(c).edit()
+        listOf("out", "in", "sup").forEachIndexed { g, key -> e.putStringSet(key, if (g == group) set(c, key) + ks else set(c, key) - ks) }
+        e.apply()
+    }
+
+    /** Wasambazaji wa Mac POS: namba (tarakimu 9) na jina. */
+    @Volatile private var sup: Map<String, String>? = null
+    fun suppliers(c: Context): Map<String, String> = sup ?: (try {
+        val o = org.json.JSONObject(sp(c).getString("suppliers", "{}") ?: "{}")
+        o.keys().asSequence().associateWith { o.getString(it) }
+    } catch (_: Exception) { emptyMap() }).also { sup = it }
+
+    private fun syncSuppliers(c: Context): Boolean {
+        val r = Relay.api(c, "GET", "/rest/v1/records?collection=eq.suppliers&deleted=is.false&select=data&limit=2000", null)
+        if (r.first !in 200..299) return false
+        val a = JSONArray(r.second); val m = HashMap<String, String>()
+        for (i in 0 until a.length()) {
+            val d = a.getJSONObject(i).optJSONObject("data") ?: continue
+            val k = Callers.key(d.optString("ph")); if (k.length == 9) m[k] = d.optString("n").trim()
+        }
+        if (m == suppliers(c)) return false
+        sp(c).edit().putString("suppliers", org.json.JSONObject(m as Map<*, *>).toString()).apply(); sup = m
+        return true
     }
 
     /** SMS ya kampuni inatumwa kwa namba hizi. Hurudisha true kama kuna mpya. */
@@ -58,6 +83,7 @@ object Office {
                 if (add(c, (0 until a.length()).map { a.getJSONObject(it).optString("to_num") })) ch = true
                 sp(c).edit().putLong("at", now).apply()
             }
+            if (syncSuppliers(c)) ch = true
         } catch (_: Exception) { }
         return ch
     }
