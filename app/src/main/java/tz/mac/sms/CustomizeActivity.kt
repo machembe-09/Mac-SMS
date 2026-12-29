@@ -54,7 +54,12 @@ class CustomizeActivity : AppCompatActivity() {
     private fun dp(v: Int) = (v * d).toInt()
 
     private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) saveWallpaper(uri)
+        if (uri != null) { val m = resources.displayMetrics
+            cropImage.launch(CropActivity.intent(this, uri, minOf(m.widthPixels, m.heightPixels).toFloat() / maxOf(m.widthPixels, m.heightPixels), false, resources.configuration.locale.language != "sw")) }
+    }
+    private val cropImage = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val u = r.data?.data
+        if (r.resultCode == RESULT_OK && u != null) saveWallpaper(u)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
