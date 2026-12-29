@@ -19,7 +19,7 @@ import kotlin.math.min
 
 /**
  * Kukata (crop) picha kabla ya kuitumia: vuta pembe au kingo, sogeza, zungusha.
- * Ingizo: data = Uri ya picha. ASPECT = uwiano wa kuanzia (0 = huru), FIXED = uwiano haubadiliki, EN = Kiingereza.
+ * Ingizo: data = Uri ya picha. Huanza HURU; ASPECT = umbo la ziada kwenye orodha (Skrini), FIXED = lazimisha ASPECT, EN = Kiingereza.
  * Matokeo: RESULT_OK na data = faili la JPEG ndani ya cache ya app.
  */
 class CropActivity : Activity() {
@@ -66,7 +66,7 @@ class CropActivity : Activity() {
         val u = intent.data
         Thread { val bm = try { u?.let { decode(it) } } catch (_: Throwable) { null }
             runOnUiThread { if (isFinishing) return@runOnUiThread
-                if (bm == null) { Toast.makeText(this, t("Picha haisomeki. Jaribu nyingine.", "Could not read the photo. Try another."), Toast.LENGTH_LONG).show(); finish() } else { view.set(bm, aspect); mark() } } }.start()
+                if (bm == null) { Toast.makeText(this, t("Picha haisomeki. Jaribu nyingine.", "Could not read the photo. Try another."), Toast.LENGTH_LONG).show(); finish() } else { view.set(bm, if (fixed) aspect else 0f); mark() } } }.start()
     }
     private fun mark() = chips.forEach { (c, v) -> val on = v == view.asp; c.background = shape(if (on) "#FFFFFF" else "#12265A"); c.setTextColor(if (on) Color.parseColor("#001B57") else Color.WHITE); c.isSelected = on }
     private fun shape(h: String) = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), GradientDrawable().apply { cornerRadius = dp(15f).toFloat(); setColor(Color.parseColor(h)) }, null)
