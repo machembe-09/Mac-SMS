@@ -164,10 +164,10 @@ class MainActivity : AppCompatActivity() {
         defaultAppLauncher.launch(intent)
     }
 
-    // ---------- Makundi: Binafsi, Wateja na Wasambazaji ----------
+    // ---------- Makundi: Binafsi, Wateja, Wasambazaji na Wafanyakazi ----------
     private fun setupTabs() {
         tabs = findViewById(R.id.tabs)
-        for (i in 0..2) tabs.addTab(tabs.newTab(), i, i == Office.tab(this))
+        for (i in 0..3) tabs.addTab(tabs.newTab(), i, i == Office.tab(this))
         tabs.addOnTabSelectedListener(object : com.google.android.material.tabs.TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: com.google.android.material.tabs.TabLayout.Tab) {
                 Office.setTab(this@MainActivity, tab.position)
@@ -183,19 +183,20 @@ class MainActivity : AppCompatActivity() {
     private fun showTab() {
         val group = Office.checker(this)
         val g = all.groupBy { group(it.address) }
-        val on = Office.tab(this).coerceIn(0, 2)
+        val on = Office.tab(this).coerceIn(0, 3)
         // Asiye kwenye Contacts aonekane kwa jina lake la Mac POS
         val shown = (g[on] ?: emptyList()).map { t ->
             if (on == Office.PERSONAL || t.name != t.address) return@map t
-            val n = if (on == Office.SUPPLIERS) Office.suppliers(this)[Prefs.normalize(t.address)] else Callers.find(this, t.address)?.name
+            val k = Prefs.normalize(t.address)
+            val n = when (on) { Office.SUPPLIERS -> Office.suppliers(this)[k]; Office.STAFF -> Office.staff(this)[k]; else -> Callers.find(this, t.address)?.name }
             if (n.isNullOrBlank()) t else t.copy(name = n)
         }
         adapter.submit(shown)
-        listOf(R.string.tab_personal, R.string.tab_office, R.string.tab_suppliers).forEachIndexed { i, res ->
+        listOf(R.string.tab_personal, R.string.tab_office, R.string.tab_suppliers, R.string.tab_staff).forEachIndexed { i, res ->
             val n = g[i]?.sumOf { it.unread } ?: 0
             tabs.getTabAt(i)?.text = getString(res) + if (n > 0) " • $n" else ""
         }
-        emptyText.setText(when (on) { Office.CUSTOMERS -> R.string.empty_office; Office.SUPPLIERS -> R.string.empty_suppliers; else -> R.string.empty })
+        emptyText.setText(when (on) { Office.CUSTOMERS -> R.string.empty_office; Office.SUPPLIERS -> R.string.empty_suppliers; Office.STAFF -> R.string.empty_staff; else -> R.string.empty })
         emptyText.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
     }
 
@@ -211,14 +212,14 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private val moveLabels = listOf(R.string.move_to_personal, R.string.move_to_office, R.string.move_to_suppliers)
+    private val moveLabels = listOf(R.string.move_to_personal, R.string.move_to_office, R.string.move_to_suppliers, R.string.move_to_staff)
 
     private fun moveGroup(l: List<Conversation>, group: Int) {
         val ok = l.filter { !it.address.contains(",") } // mazungumzo ya watu wengi hubaki Binafsi
         if (ok.isEmpty()) return
         Office.move(this, ok.map { it.address }, group)
         val who = if (ok.size == 1) ok[0].name else getString(R.string.n_conversations, ok.size)
-        val msg = listOf(R.string.moved_to_personal, R.string.moved_to_office, R.string.moved_to_suppliers)[group]
+        val msg = listOf(R.string.moved_to_personal, R.string.moved_to_office, R.string.moved_to_suppliers, R.string.moved_to_staff)[group]
         Toast.makeText(this, getString(msg, who), Toast.LENGTH_SHORT).show()
         showTab()
     }
@@ -226,7 +227,7 @@ class MainActivity : AppCompatActivity() {
     /** Uliowachagua kwa mkupuo wahamishwe pamoja. */
     private fun moveSelected() {
         val sel = adapter.selectedItems(); if (sel.isEmpty()) return
-        val to = (0..2).filter { it != Office.tab(this) }
+        val to = (0..3).filter { it != Office.tab(this) }
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.n_conversations, sel.size))
             .setItems(to.map { getString(moveLabels[it]) }.toTypedArray()) { _, w -> cab?.finish(); moveGroup(sel, to[w]) }
@@ -302,6 +303,7 @@ class MainActivity : AppCompatActivity() {
                     getString(R.string.add_contact) -> saveContact(t.address)
                     getString(R.string.move_to_office) -> moveGroup(listOf(t), Office.CUSTOMERS)
                     getString(R.string.move_to_suppliers) -> moveGroup(listOf(t), Office.SUPPLIERS)
+                    getString(R.string.move_to_staff) -> moveGroup(listOf(t), Office.STAFF)
                     getString(R.string.move_to_personal) -> moveGroup(listOf(t), Office.PERSONAL)
                     getString(R.string.move_to_private) -> moveToPrivate(t.address)
                     getString(R.string.block_number) -> confirmBlock(t.address)

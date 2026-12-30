@@ -240,6 +240,10 @@
     <string name="empty_suppliers">Hakuna meseji za wasambazaji bado.\nWasambazaji walio kwenye Mac POS huingia hapa wenyewe. Pia unaweza kubonyeza mazungumzo kwa muda mrefu na kuyahamishia hapa.</string>
     <string name="move_to_suppliers">Hamisha kwenda Wasambazaji</string>
     <string name="moved_to_suppliers">%1$s kwenda Wasambazaji</string>
+    <string name="tab_staff">Wafanyakazi</string>
+    <string name="empty_staff">Hakuna meseji za wafanyakazi bado.\nWaliosajiliwa kwenye Mac-Employers huingia hapa wenyewe. Pia unaweza kubonyeza mazungumzo kwa muda mrefu na kuyahamishia hapa.</string>
+    <string name="move_to_staff">Hamisha kwenda Wafanyakazi</string>
+    <string name="moved_to_staff">%1$s kwenda Wafanyakazi</string>
     <string name="move_group">Hamisha</string>
     <string name="n_conversations">Mazungumzo %1$d</string>
     <string name="empty_office">Hakuna meseji za wateja bado.\nFungua Mipangilio, SMS za kampuni, kisha weka username na password ya Mac POS. Pia unaweza kubonyeza mazungumzo kwa muda mrefu na kuchagua \"Hamisha kwenda Wateja\".</string>

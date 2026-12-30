@@ -39,9 +39,12 @@
             android:id="@+id/tabs"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            app:tabGravity="fill"
+            app:tabGravity="center"
             app:tabIndicatorHeight="3dp"
-            app:tabMode="fixed"
+            app:tabMinWidth="0dp"
+            app:tabMode="auto"
+            app:tabPaddingEnd="8dp"
+            app:tabPaddingStart="8dp"
             app:tabTextAppearance="@style/TextAppearance.MacSms.Tab" />
 
         <FrameLayout
