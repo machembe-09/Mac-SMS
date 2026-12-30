@@ -46,6 +46,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Mac-App-Store hufungua app hii kwa kiungo hiki -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="macapp" android:host="open" />
+            </intent-filter>
         </activity>
 
         <!-- Mazungumzo na mtu mmoja; pia hufunguka kwa viungo vya sms:/smsto: -->
