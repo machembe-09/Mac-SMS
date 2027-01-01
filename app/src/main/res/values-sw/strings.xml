@@ -42,6 +42,8 @@
     <string name="private_add_title">Ongeza namba ya siri</string>
     <string name="private_add_body">Ujumbe wote wa namba hii utafichwa kwenye Private.</string>
     <string name="move_to_private">Hamisha kwenye Private</string>
+    <string name="removed_partly">Baadhi ya ujumbe haukuhama, umebaki Private. Ujumbe mpya utaingia kwenye mazungumzo ya kawaida.</string>
+    <string name="delete_partly">Simu imekataa kufuta baadhi ya ujumbe. Mazungumzo yamefichwa hadi ujumbe mpya uingie.</string>
     <string name="remove_from_private">Ondoa kwenye Private</string>
     <string name="moved_to_private">Imehamishiwa Private</string>
     <string name="removed_from_private">Imerudishwa kwenye ujumbe wa kawaida</string>

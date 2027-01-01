@@ -156,9 +156,9 @@ class PrivateActivity : AppCompatActivity() {
                             Toast.makeText(this, R.string.need_default, Toast.LENGTH_LONG).show()
                         } else io.execute {
                             // Ujumbe wa Private wa namba hii unarudi kuwa wa kawaida
-                            PrivateStore.makeNormal(this, t.address)
+                            val all = PrivateStore.makeNormal(this, t.address)
                             main.post {
-                                Toast.makeText(this, R.string.removed_from_private, Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this, if (all) R.string.removed_from_private else R.string.removed_partly, if (all) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
                                 load()
                             }
                         }

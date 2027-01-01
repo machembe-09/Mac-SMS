@@ -79,6 +79,7 @@ object SmsRepository {
         val wantPrivate = filter == Filter.PRIVATE
         val migrated = PrivateStore.migrated(context)
         val names = contactMap(context)
+        val hidden = hiddenSp(context).all
         val out = ArrayList<Conversation>()
 
         // 3) mazungumzo yenyewe
@@ -95,6 +96,7 @@ object SmsRepository {
                 if (!migrated && isPriv != wantPrivate) continue
                 if (migrated && wantPrivate) continue
                 val tid = c.getLong(0)
+                if (c.getLong(1) <= (hidden[tid.toString()] as? Long ?: -1L)) continue // yamefutwa; yatarudi ujumbe mpya ukiingia
                 out.add(Conversation(tid, address, nameFrom(names, address), c.getString(4) ?: "",
                     c.getLong(1), unread[tid] ?: 0))
             }
@@ -268,15 +270,24 @@ object SmsRepository {
 
     fun deleteMessages(context: Context, ids: List<Long>): Int {
         if (!isDefaultSmsApp(context)) return 0
+        val cr = context.contentResolver
         var n = 0
         ids.chunked(400).forEach { chunk ->
-            try {
-                n += context.contentResolver.delete(Telephony.Sms.CONTENT_URI,
-                    "${Telephony.Sms._ID} IN (${chunk.joinToString(",")})", null)
-            } catch (_: Exception) { }
+            val got = try { cr.delete(Telephony.Sms.CONTENT_URI, "${Telephony.Sms._ID} IN (${chunk.joinToString(",")})", null) } catch (_: Exception) { 0 }
+            n += got
+            // Mkupuo ukikataliwa, jaribu mmoja mmoja
+            if (got < chunk.size) chunk.forEach { id ->
+                try { n += cr.delete(Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, id.toString()), null, null) } catch (_: Exception) { }
+            }
         }
         return n
     }
+
+    private fun idsIn(context: Context, uri: Uri, where: String, args: Array<String>): List<Long> = try {
+        val l = ArrayList<Long>()
+        context.contentResolver.query(uri, arrayOf("_id"), where, args, null)?.use { while (it.moveToNext()) l.add(it.getLong(0)) }
+        l
+    } catch (_: Exception) { emptyList() }
 
     fun markRead(context: Context, threadId: Long) {
         if (!isDefaultSmsApp(context)) return
@@ -293,14 +304,34 @@ object SmsRepository {
         } catch (_: Exception) { }
     }
 
+    /**
+     * Hufuta mazungumzo yote: kwanza kwa njia ya kawaida, kisha ujumbe mmoja mmoja (SMS na MMS) kama kuna uliobaki.
+     * Simu ikikataa kabisa (mfano ujumbe wa laini iliyoondolewa), mazungumzo hufichwa hadi ujumbe mpya uingie.
+     */
     fun deleteThread(context: Context, threadId: Long): Boolean {
-        if (!isDefaultSmsApp(context)) return false
-        return try {
-            context.contentResolver.delete(
-                Uri.withAppendedPath(Telephony.Threads.CONTENT_URI, threadId.toString()), null, null
-            ) > 0
-        } catch (_: Exception) { false }
+        if (!isDefaultSmsApp(context) || threadId < 0) return false
+        val cr = context.contentResolver
+        try { cr.delete(Uri.withAppendedPath(Telephony.Threads.CONTENT_URI, threadId.toString()), null, null) } catch (_: Exception) { }
+        val a = arrayOf(threadId.toString())
+        deleteMessages(context, idsIn(context, Telephony.Sms.CONTENT_URI, "${Telephony.Sms.THREAD_ID} = ?", a))
+        idsIn(context, Telephony.Mms.CONTENT_URI, "${Telephony.Mms.THREAD_ID} = ?", a).forEach {
+            try { cr.delete(Uri.withAppendedPath(Telephony.Mms.CONTENT_URI, it.toString()), null, null) } catch (_: Exception) { }
+        }
+        try { cr.delete(Uri.parse("content://mms-sms/conversations/obsolete"), null, null) } catch (_: Exception) { }
+        val left = threadDate(context, threadId) ?: return true
+        hide(context, threadId, left)
+        return idsIn(context, Telephony.Sms.CONTENT_URI, "${Telephony.Sms.THREAD_ID} = ?", a).isEmpty()
     }
+
+    /** Tarehe ya mazungumzo kama bado yapo kwenye orodha ya simu; null = yamefutika kabisa. */
+    private fun threadDate(context: Context, threadId: Long): Long? = try {
+        context.contentResolver.query(Uri.parse("content://mms-sms/conversations?simple=true"),
+            arrayOf("date", "message_count"), "_id = ?", arrayOf(threadId.toString()), null)
+            ?.use { if (it.moveToFirst() && it.getInt(1) > 0) it.getLong(0) else null }
+    } catch (_: Exception) { null }
+
+    private fun hiddenSp(context: Context) = context.getSharedPreferences("hidden_threads", Context.MODE_PRIVATE)
+    private fun hide(context: Context, threadId: Long, date: Long) = hiddenSp(context).edit().putLong(threadId.toString(), date).apply()
 
     fun threadIdFor(context: Context, address: String): Long =
         try { Telephony.Threads.getOrCreateThreadId(context, address) } catch (_: Exception) { -1L }

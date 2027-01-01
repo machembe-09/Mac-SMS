@@ -502,7 +502,10 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.delete_title, t.name))
             .setMessage(R.string.delete_body)
             .setPositiveButton(R.string.delete) { _, _ ->
-                io.execute { SmsRepository.deleteThread(this, t.threadId); main.post { load() } }
+                io.execute {
+                    val ok = SmsRepository.deleteThread(this, t.threadId)
+                    main.post { if (!ok) Toast.makeText(this, R.string.delete_partly, Toast.LENGTH_LONG).show(); load() }
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

@@ -174,6 +174,9 @@ object PrivateStore {
                     while (cur.moveToNext()) {
                         val addr = cur.getString(1) ?: continue
                         if (Prefs.normalize(addr) != last9) continue
+                        // Ukihamishwa mara ya pili usijirudie
+                        if (database.rawQuery("SELECT 1 FROM messages WHERE norm = ? AND date = ? AND type = ? AND body = ? LIMIT 1",
+                                arrayOf(last9, cur.getLong(3).toString(), cur.getInt(4).toString(), cur.getString(2) ?: "")).use { it.moveToFirst() }) { ids.add(cur.getLong(0)); continue }
                         database.insert("messages", null, ContentValues().apply {
                             put("address", addr); put("norm", last9); put("body", cur.getString(2) ?: "")
                             put("date", cur.getLong(3)); put("type", cur.getInt(4)); put("read", cur.getInt(5))
@@ -191,22 +194,41 @@ object PrivateStore {
         return true
     }
 
-    /** Huhamisha ujumbe wa Private wa namba hii kurudi kwenye hifadhi ya simu (ujumbe wa kawaida). */
-    fun moveToNormal(c: Context, address: String): Boolean {
-        if (!SmsRepository.isDefaultSmsApp(c)) return false
-        messages(c, address).forEach { m ->
-            try {
-                c.contentResolver.insert(Telephony.Sms.CONTENT_URI, ContentValues().apply {
-                    put(Telephony.Sms.ADDRESS, address); put(Telephony.Sms.BODY, m.body)
-                    put(Telephony.Sms.DATE, m.date); put(Telephony.Sms.TYPE, m.type)
-                    put(Telephony.Sms.READ, 1); put(Telephony.Sms.SEEN, 1)
-                    if (m.status != -1) put(Telephony.Sms.STATUS, m.status)
-                    if (m.subId >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, m.subId)
-                })
-            } catch (_: Exception) { }
-        }
-        deleteNumber(c, address)
-        return true
+    /**
+     * Huhamisha ujumbe wa Private wa namba hii kurudi kwenye hifadhi ya simu (ujumbe wa kawaida).
+     * Nakala ya Private hufutwa PALE TU simu ikithibitisha kwamba imeandika ujumbe huo. Hurudisha idadi iliyobaki Private.
+     */
+    fun moveToNormal(c: Context, address: String): Int {
+        val all = messages(c, address)
+        if (!SmsRepository.isDefaultSmsApp(c)) return all.size
+        // Mazungumzo yasiyo na namba halisi hayaruhusiwi na simu; laini iliyoondolewa hukataliwa: jaribu tena bila laini
+        val done = ArrayList<Long>()
+        all.forEach { m -> if (toPhone(c, address, m, true) || toPhone(c, address, m, false)) done.add(m.id) }
+        val database = db(c)
+        database.beginTransaction()
+        try {
+            done.forEach { database.delete("messages", "_id = ?", arrayOf(it.toString())) }
+            database.setTransactionSuccessful()
+        } finally { database.endTransaction() }
+        changed()
+        return all.size - done.size
+    }
+
+    private fun toPhone(c: Context, address: String, m: Message, withSim: Boolean): Boolean {
+        if (withSim && m.subId < 0) return false
+        return try {
+            // Ujumbe uliokuwa unatumwa unarudi kama ulioshindikana, usibaki "unatumwa" milele
+            val type = if (m.type == Telephony.Sms.MESSAGE_TYPE_OUTBOX || m.type == Telephony.Sms.MESSAGE_TYPE_QUEUED) Telephony.Sms.MESSAGE_TYPE_FAILED else m.type
+            val u = c.contentResolver.insert(Telephony.Sms.CONTENT_URI, ContentValues().apply {
+                put(Telephony.Sms.ADDRESS, address); put(Telephony.Sms.BODY, m.body)
+                put(Telephony.Sms.DATE, m.date); put(Telephony.Sms.TYPE, type)
+                put(Telephony.Sms.READ, 1); put(Telephony.Sms.SEEN, 1)
+                if (m.status != -1) put(Telephony.Sms.STATUS, m.status)
+                if (withSim) put(Telephony.Sms.SUBSCRIPTION_ID, m.subId)
+            }) ?: return false
+            // Uri peke yake haitoshi: hakikisha ujumbe unasomeka kweli
+            c.contentResolver.query(u, arrayOf(Telephony.Sms._ID), null, null, null)?.use { it.moveToFirst() } ?: false
+        } catch (_: Exception) { false }
     }
 
     /** Ongeza namba kwenye Private na kuhamisha ujumbe wake wa zamani. */
@@ -216,9 +238,11 @@ object PrivateStore {
     }
 
     /** Ondoa namba kwenye Private; ujumbe wake wa Private unarudi kuwa wa kawaida. */
-    fun makeNormal(c: Context, address: String) {
-        moveToNormal(c, address)
+    fun makeNormal(c: Context, address: String): Boolean {
+        if (!SmsRepository.isDefaultSmsApp(c)) return false
+        // Ujumbe mpya uanze kuingia kwenye mazungumzo ya kawaida hata kama wa zamani umekataliwa
         Prefs.removePrivate(c, address)
+        return moveToNormal(c, address) == 0
     }
 
     /** Mara moja tu: ujumbe wa zamani wa namba zote za Private unahamia hifadhi hii. */
