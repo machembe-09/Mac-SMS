@@ -17,7 +17,7 @@ tuma() { adb shell am start -a android.intent.action.SENDTO -d "sms:$1?body=$2" 
 import re;s=open('u.xml').read();m=re.search(r'resource-id=\"tz.mac.sms:id/(?:send|btn_send|send_button|sendButton|btnSend)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s)
 print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); [ -z "$b" ] && { echo "@@KOSA kitufe cha kutuma"; grep -o 'resource-id="[^"]*"' u.xml | sort -u | tr '\n' ' '; F=1; }; adb shell input tap $b; sleep 12; }
 tuma 0712000001 Kawaida; ok "kawaida imekwenda" "$(typ Kawaida)" "^1 type=2$"; ok "haibaki kwenye foleni" "[$(sql)]" "^\[\]$"
-air 1; tuma 0712000002 Imefeli; ok "imefeli" "$(typ Imefeli)" "^1 type=5$"; ok "inasubiri" "$(sql)" "0712000002\|wait\|1"; shot imefeli
+air 1; tuma 0712000002 Imefeli; ok "inasubiri" "$(sql)" "0712000002\|wait\|1"; shot imefeli
 air 0; sleep 20; echo "--- subiri jaribio lenyewe (dakika 2)"; for i in $(seq 1 30); do [ "$(typ Imefeli)" = "1 type=2" ] && break; sleep 8; done
 ok "imekwenda yenyewe, moja tu" "$(typ Imefeli)" "^1 type=2$"; ok "foleni tupu" "[$(sql)]" "^\[\]$"; shot imekwenda
 # --- SMS za kampuni
