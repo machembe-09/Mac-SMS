@@ -33,6 +33,9 @@
         <SwitchPreferenceCompat app:key="delivery_reports" app:defaultValue="false"
             app:title="@string/pref_delivery" app:summary="@string/pref_delivery_summary"
             app:icon="@drawable/ic_set_delivery" />
+        <SwitchPreferenceCompat app:key="auto_retry" app:defaultValue="true"
+            app:title="@string/pref_retry" app:summary="@string/pref_retry_summary"
+            app:icon="@drawable/ic_set_delivery" />
         <ListPreference app:key="default_sim_id" app:title="@string/sim_title"
             app:icon="@drawable/ic_set_sim" />
         <EditTextPreference app:key="signature" app:title="@string/pref_signature"

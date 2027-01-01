@@ -14,7 +14,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0) + 2
-        versionName = "2.4"
+        versionName = "2.5"
     }
 
     // Ufunguo wa kusaini: kutoka keystore.properties (kompyuta yako) au GitHub Secrets.

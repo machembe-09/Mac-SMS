@@ -46,6 +46,7 @@ class RelayService : Service() {
                     // Simu isilale: bila hivi duru husimama skrini ikizimwa (Mac Ofisi huonyesha simu haionekani)
                     try { wl?.acquire(2 * 60_000L) } catch (_: Exception) { }
                     if (Relay.on(this)) try { Relay.poll(this) } catch (e: Exception) { Relay.setStatus(this, "Hakuna mtandao") }
+                    try { Retry.run(this, 2); if (Relay.on(this)) Relay.report(this) } catch (_: Exception) { }
                     try { OfficeLog.sync(this) } catch (e: Exception) { }
                     try { Callers.sync(this) } catch (e: Exception) { }
                     try { Thread.sleep(15000) } catch (_: InterruptedException) { }
@@ -82,6 +83,7 @@ class RelayService : Service() {
 
 class RelayBootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
+        if (i.action != RelayService.ACTION_WAKE) Retry.boot(c)
         if (Relay.active(c)) {
             RelayWorker.schedule(c)
             try { RelayService.sync(c) } catch (_: Exception) { RelayService.watchdog(c) }

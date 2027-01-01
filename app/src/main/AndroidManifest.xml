@@ -92,6 +92,8 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Kujaribu tena meseji zilizoshindikana -->
+        <receiver android:name=".RetryReceiver" android:exported="false" />
         <activity android:name=".NewMessageActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize|stateVisible" />
         <activity android:name=".CustomizeActivity" android:exported="false" />

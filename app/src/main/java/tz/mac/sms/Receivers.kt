@@ -61,6 +61,8 @@ class SmsReceiver : BroadcastReceiver() {
 class SmsStatusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val uriString = intent.getStringExtra(SmsSender.EXTRA_MESSAGE_URI) ?: return
+        // Rekodi ya majaribio ndiyo inayoamua: imekwenda, au ijaribiwe tena baadaye
+        if (Retry.result(context, uriString, intent.getIntExtra(SmsSender.EXTRA_ATTEMPT, 1), if (resultCode == Activity.RESULT_OK) null else resultCode)) return
         val newType = if (resultCode == Activity.RESULT_OK)
             Telephony.Sms.MESSAGE_TYPE_SENT else Telephony.Sms.MESSAGE_TYPE_FAILED
         PrivateStore.idFrom(uriString)?.let { PrivateStore.setType(context, it, newType); return }

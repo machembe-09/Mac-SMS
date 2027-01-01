@@ -108,6 +108,9 @@ object PrivateStore {
         return id
     }
 
+    fun exists(c: Context, id: Long): Boolean =
+        db(c).rawQuery("SELECT 1 FROM messages WHERE _id = ? AND type <> 2", arrayOf(id.toString())).use { it.moveToFirst() }
+
     fun setType(c: Context, id: Long, type: Int) {
         db(c).update("messages", ContentValues().apply { put("type", type) }, "_id = ?", arrayOf(id.toString()))
         changed()

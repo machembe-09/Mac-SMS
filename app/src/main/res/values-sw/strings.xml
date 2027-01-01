@@ -225,6 +225,10 @@
     <string name="copied">Imenakiliwa</string>
     <string name="forward">Sambaza</string>
     <string name="share">Shiriki</string>
+    <string name="status_retry">imeshindikana, itajaribu tena saa %1$s</string>
+    <string name="retry_stop">Acha kujaribu</string>
+    <string name="pref_retry">Jaribu tena zilizoshindikana</string>
+    <string name="pref_retry_summary">Meseji ikifeli kwa mtandao au salio, itatumwa tena yenyewe kila baada ya muda hadi iende.</string>
     <string name="resend">Tuma tena</string>
     <string name="delete_message">Futa ujumbe</string>
     <string name="delete_message_body">Ujumbe huu utafutwa kabisa.</string>

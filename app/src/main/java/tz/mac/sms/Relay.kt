@@ -28,8 +28,10 @@ object Relay {
     private fun addSent(c: Context) = sp(c).edit().putInt("sent", sent(c) + 1).apply()
 
     private var token: String? = null
-    private fun utcNow(): String = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
-        .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date())
+    private const val Q = "/rest/v1/sms_queue?status=eq.pending&order=created_at.asc&limit=20&select=id,to_num,body,exp"
+    private fun fmt() = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+    private fun iso(ms: Long): String = fmt().format(java.util.Date(ms)) + "Z"
+    private fun ms(s: String): Long = try { fmt().parse(s.take(19))?.time ?: 0L } catch (_: Exception) { 0L }
 
     private fun http(method: String, path: String, body: String?, auth: Boolean, prefer: String? = null): Pair<Int, String> {
         val h = URL(SBU + path).openConnection() as HttpURLConnection
@@ -91,9 +93,12 @@ object Relay {
     /** Duru moja: huchukua ujumbe unaosubiri na kuutuma. Hurudisha idadi iliyotumwa. */
     fun poll(c: Context): Int {
         if (token == null && !login(c)) { setStatus(c, "Imeshindwa kuingia: angalia username/password"); return 0 }
-        var r = http("GET", "/rest/v1/sms_queue?status=eq.pending&order=created_at.asc&limit=20&select=id,to_num,body", null, true)
+        // Laini ikiwa haitumi (salio au mtandao), nyingine zibaki kwenye seva hadi irudi
+        if (Retry.paused(c)) { setStatus(c, "Laini haitumi kwa sasa (angalia salio na mtandao). Itajaribu tena yenyewe"); return 0 }
+        if (!Retry.canAuto(c)) { setStatus(c, "Inasubiri kidogo: zimetumwa nyingi ndani ya nusu saa"); return 0 }
+        var r = http("GET", Q, null, true)
         if (r.first == 401) { token = null; if (!login(c)) { setStatus(c, "Imeshindwa kuingia"); return 0 }
-            r = http("GET", "/rest/v1/sms_queue?status=eq.pending&order=created_at.asc&limit=20&select=id,to_num,body", null, true) }
+            r = http("GET", Q, null, true) }
         if (r.first !in 200..299) { setStatus(c, "Seva: HTTP ${r.first}"); return 0 }
         val arr = JSONArray(r.second)
         if (arr.length() == 0) { setStatus(c, "Inasubiri ujumbe"); return 0 }
@@ -103,15 +108,17 @@ object Relay {
         var n = 0
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i); val id = o.getString("id")
+            if (Retry.paused(c) || !Retry.canAuto(c)) break
+            val exp = if (o.isNull("exp")) 0L else ms(o.getString("exp"))
             // Dai ujumbe (ili usitumwe mara mbili)
             val cl = http("PATCH", "/rest/v1/sms_queue?id=eq.$id&status=eq.pending", """{"status":"sending"}""", true, "return=representation")
             if (cl.first !in 200..299 || JSONArray(cl.second).length() == 0) continue
             try {
                 Office.add(c, listOf(o.getString("to_num"))) // iingie kwenye kundi la Ofisi kabla haijaonekana
-                SmsSender.send(c, o.getString("to_num"), o.getString("body"), null)
-                http("PATCH", "/rest/v1/sms_queue?id=eq.$id",
-                    JSONObject().put("status", "sent").put("sent_at", utcNow()).toString(), true)
-                addSent(c); n++
+                if (exp in 1..System.currentTimeMillis()) throw Exception("muda wake umepita")
+                // "sent" inaandikwa kwenye seva baada ya mtandao kuthibitisha (report), si hapa
+                Retry.auto(c)
+                SmsSender.send(c, o.getString("to_num"), o.getString("body"), null, qid = id, exp = exp); n++
             } catch (e: Exception) {
                 http("PATCH", "/rest/v1/sms_queue?id=eq.$id",
                     JSONObject().put("status", "failed").put("err", (e.message ?: "kosa").take(200)).toString(), true)
@@ -120,5 +127,21 @@ object Relay {
         }
         setStatus(c, "Imetuma $n ujumbe")
         return n
+    }
+
+    /** Mwambie seva matokeo ya kweli ya kila SMS: imekwenda, inajaribiwa tena, au imeshindikana kabisa. */
+    fun report(c: Context) {
+        for (o in Retry.reports(c)) {
+            val b = JSONObject()
+            when (o.rep) {
+                "sent" -> b.put("status", "sent").put("err", JSONObject.NULL).put("sent_at", iso(o.sentAt))
+                "retry" -> b.put("err", ("Inajaribiwa tena: " + (o.why ?: "")).take(200))
+                else -> b.put("status", "failed").put("err", (o.why ?: "imeshindikana").take(200))
+            }
+            val r = api(c, "PATCH", "/rest/v1/sms_queue?id=eq.${o.qid}", b.toString())
+            if (r.first !in 200..299) return
+            if (o.rep == "sent") addSent(c)
+            Retry.reported(c, o)
+        }
     }
 }

@@ -226,6 +226,10 @@
     <string name="copied">Copied</string>
     <string name="forward">Forward</string>
     <string name="share">Share</string>
+    <string name="status_retry">failed, will retry at %1$s</string>
+    <string name="retry_stop">Stop retrying</string>
+    <string name="pref_retry">Retry failed messages</string>
+    <string name="pref_retry_summary">Messages that fail (no network or no balance) are sent again automatically until they go through.</string>
     <string name="resend">Resend</string>
     <string name="delete_message">Delete message</string>
     <string name="delete_message_body">This message will be permanently deleted.</string>

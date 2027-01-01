@@ -22,6 +22,7 @@ class RelayWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
     override fun doWork(): Result {
         val c = applicationContext
         try { Callers.sync(c) } catch (_: Exception) {}
+        try { Retry.run(c); if (Relay.user(c).isNotBlank()) Relay.report(c) } catch (_: Exception) {}
         if (!Relay.active(c)) return Result.success()
         // Duru ya moja kwa moja: heartbeat + SMS huenda hata kama huduma ya mbele imeuawa
         try { if (Relay.on(c)) Relay.poll(c) } catch (_: Exception) {}

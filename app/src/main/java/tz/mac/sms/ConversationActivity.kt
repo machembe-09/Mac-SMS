@@ -421,8 +421,12 @@ class ConversationActivity : AppCompatActivity() {
 
         fun submit(newItems: List<Message>) {
             items = newItems
+            waits = Retry.waiting(this@ConversationActivity)
             notifyDataSetChanged()
         }
+        /** Zilizoshindikana zinazosubiri kujaribiwa tena, na muda wa jaribio lijalo */
+        private var waits: Map<String, Long> = emptyMap()
+        private val hm = SimpleDateFormat("HH:mm", Locale.getDefault())
 
         // ---------- Kuchagua kwa mkupuo ----------
         val selected = LinkedHashSet<Long>()
@@ -457,7 +461,7 @@ class ConversationActivity : AppCompatActivity() {
             h.body.text = m.body
             val status = when (m.type) {
                 Telephony.Sms.MESSAGE_TYPE_OUTBOX, Telephony.Sms.MESSAGE_TYPE_QUEUED -> " · " + getString(R.string.status_sending)
-                Telephony.Sms.MESSAGE_TYPE_FAILED -> " · " + getString(R.string.status_failed)
+                Telephony.Sms.MESSAGE_TYPE_FAILED -> " · " + (waits[keyOf(m)]?.let { getString(R.string.status_retry, hm.format(Date(maxOf(it, System.currentTimeMillis())))) } ?: getString(R.string.status_failed))
                 Telephony.Sms.MESSAGE_TYPE_SENT -> when (m.status) {
                     Telephony.Sms.STATUS_COMPLETE -> " · " + getString(R.string.delivered)
                     Telephony.Sms.STATUS_FAILED -> " · " + getString(R.string.delivery_failed)
@@ -477,6 +481,8 @@ class ConversationActivity : AppCompatActivity() {
             h.itemView.setOnClickListener {
                 if (selectMode) {
                     toggle(m)
+                } else if (failed && Retry.now(this@ConversationActivity, keyOf(m))) {
+                    Toast.makeText(this@ConversationActivity, R.string.resending, Toast.LENGTH_SHORT).show()
                 } else if (failed) {
                     if (isPrivate) PrivateStore.delete(this@ConversationActivity, m.id)
                     else SmsSender.deleteMessage(this@ConversationActivity, m.id)
@@ -489,12 +495,16 @@ class ConversationActivity : AppCompatActivity() {
     }
 
     /** Uki-hold ujumbe: nakili, sambaza, shiriki, tuma tena (ulioshindikana), futa. */
+    private fun keyOf(m: Message) = if (isPrivate) PrivateStore.uriFor(m.id)
+        else android.net.Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, m.id.toString()).toString()
+
     private fun messageOptions(m: Message) {
         val opts = ArrayList<String>()
         opts.add(getString(R.string.copy))
         opts.add(getString(R.string.forward))
         opts.add(getString(R.string.share))
         if (m.type == Telephony.Sms.MESSAGE_TYPE_FAILED) opts.add(getString(R.string.resend))
+        if (m.type == Telephony.Sms.MESSAGE_TYPE_FAILED && Retry.waiting(this).containsKey(keyOf(m))) opts.add(getString(R.string.retry_stop))
         opts.add(getString(R.string.select))
         opts.add(getString(R.string.delete_message))
         AlertDialog.Builder(this)
@@ -512,7 +522,10 @@ class ConversationActivity : AppCompatActivity() {
                         val s = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.body)
                         try { startActivity(Intent.createChooser(s, getString(R.string.share))) } catch (_: Exception) { }
                     }
-                    getString(R.string.resend) -> {
+                    getString(R.string.retry_stop) -> { Retry.drop(this, keyOf(m)); main.postDelayed({ load() }, 200) }
+                    getString(R.string.resend) -> if (Retry.now(this, keyOf(m))) {
+                        Toast.makeText(this, R.string.resending, Toast.LENGTH_SHORT).show(); main.postDelayed({ load() }, 400)
+                    } else {
                         if (isPrivate) PrivateStore.delete(this, m.id) else SmsSender.deleteMessage(this, m.id)
                         SmsSender.send(this, address, m.body, selectedSim?.subId, privateMode = isPrivate)
                         Toast.makeText(this, R.string.resending, Toast.LENGTH_SHORT).show()

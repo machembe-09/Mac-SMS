@@ -10,14 +10,16 @@ import android.provider.Telephony
 object SmsSender {
 
     const val EXTRA_MESSAGE_URI = "message_uri"
+    const val EXTRA_ATTEMPT = "attempt"
     private var requestCode = 0
 
     /**
      * Hutuma SMS kupitia SIM iliyochaguliwa (subId), au SIM ya chaguo-msingi kama ni null.
      * Ujumbe mrefu hugawanywa kiotomatiki.
      */
-    /** privateMode = true: ujumbe unahifadhiwa kwenye Private (ndani ya app), siyo kwenye hifadhi ya simu. */
-    fun send(context: Context, address: String, body: String, subId: Int? = null, privateMode: Boolean = false) {
+    /** privateMode = true: ujumbe unahifadhiwa kwenye Private (ndani ya app), siyo kwenye hifadhi ya simu.
+     *  qid = namba ya ujumbe kwenye foleni ya kampuni; exp = muda ambao ujumbe hauna maana tena (0 = hakuna). */
+    fun send(context: Context, address: String, body: String, subId: Int? = null, privateMode: Boolean = false, qid: String? = null, exp: Long = 0L) {
         val text = body.trim()
         if (address.isBlank() || text.isEmpty()) return
         val sim = subId ?: SimHelper.preferredSim(context)?.subId
@@ -44,37 +46,36 @@ object SmsSender {
                 context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
             } catch (_: Exception) { null }
         }
+        val key = savedUri?.toString() ?: ("x:" + java.util.UUID.randomUUID())
+        try { dispatch(context, key, address, text, sim, qid, exp, wantReport && savedUri != null) }
+        catch (e: Exception) { Retry.forget(context, key); Retry.setType(context, key, Telephony.Sms.MESSAGE_TYPE_FAILED); throw e }
+    }
 
+    /** Jaribio jingine la ujumbe uleule (hauongezwi mpya kwenye mazungumzo). */
+    fun again(context: Context, o: Retry.Row) {
+        // Laini iliyotumika awali ikiwa haipo tena, tumia iliyochaguliwa sasa
+        val sims = SimHelper.activeSims(context)
+        val sim = if (sims.isEmpty() || sims.any { it.subId == o.sub }) o.sub.takeIf { it >= 0 } else SimHelper.preferredSim(context, sims)?.subId
+        Retry.setType(context, o.k, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
+        try { dispatch(context, o.k, o.num, o.body, sim, o.qid, o.exp, Prefs.deliveryReports(context) && !o.k.startsWith("x:")) }
+        catch (_: Exception) { Retry.result(context, o.k, o.att + 1, 1) }
+    }
+
+    private fun dispatch(context: Context, key: String, address: String, text: String, sim: Int?, qid: String?, exp: Long, report: Boolean) {
         val smsManager = SimHelper.smsManagerFor(context, sim)
-
-        val statusIntent = Intent(context, SmsStatusReceiver::class.java).apply {
-            savedUri?.let { putExtra(EXTRA_MESSAGE_URI, it.toString()) }
-        }
-        val sentPi = PendingIntent.getBroadcast(
-            context, requestCode++, statusIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        // Ripoti ya kufika (delivery report): mtandao unatuambia ujumbe umemfikia mpokeaji
-        val deliveredPi: PendingIntent? = if (wantReport && savedUri != null) {
-            PendingIntent.getBroadcast(
-                context, requestCode++,
-                Intent(context, SmsDeliveryReceiver::class.java)
-                    .putExtra(EXTRA_MESSAGE_URI, savedUri.toString()),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            )
-        } else null
-
         val parts = smsManager.divideMessage(text)
+        val att = Retry.begin(context, key, address, text, sim ?: -1, qid, exp, maxOf(1, parts.size))
+        // Anwani (data) ya kipekee: bila hivi matokeo ya meseji mbili yangechanganyika app ikiwashwa upya
+        fun pi(cls: Class<*>, part: Int, mutable: Boolean) = PendingIntent.getBroadcast(context, requestCode++,
+            Intent(context, cls).setData(Uri.fromParts("macsms", "$key#$att.$part", null)).putExtra(EXTRA_MESSAGE_URI, key).putExtra(EXTRA_ATTEMPT, att),
+            PendingIntent.FLAG_UPDATE_CURRENT or if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE)
+        // Ripoti ya kufika (delivery report): mtandao unatuambia ujumbe umemfikia mpokeaji
+        val delivered = if (report) pi(SmsDeliveryReceiver::class.java, 0, true) else null
         if (parts.size <= 1) {
-            smsManager.sendTextMessage(address, null, text, sentPi, deliveredPi)
+            smsManager.sendTextMessage(address, null, text, pi(SmsStatusReceiver::class.java, 0, false), delivered)
         } else {
-            val sentIntents = ArrayList<PendingIntent?>(parts.size)
-            val deliveryIntents = ArrayList<PendingIntent?>(parts.size)
-            for (i in parts.indices) {
-                sentIntents.add(if (i == parts.lastIndex) sentPi else null)
-                deliveryIntents.add(if (i == parts.lastIndex) deliveredPi else null)
-            }
+            val sentIntents = ArrayList<PendingIntent?>(parts.indices.map { pi(SmsStatusReceiver::class.java, it, false) })
+            val deliveryIntents = ArrayList<PendingIntent?>(parts.indices.map { if (it == parts.lastIndex) delivered else null })
             smsManager.sendMultipartTextMessage(address, null, parts, sentIntents, deliveryIntents)
         }
     }
@@ -82,6 +83,7 @@ object SmsSender {
     /** Hufuta ujumbe ulioshindikana (kabla ya kuutuma tena). */
     fun deleteMessage(context: Context, id: Long) {
         if (!SmsRepository.isDefaultSmsApp(context)) return
+        Retry.drop(context, Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, id.toString()).toString())
         try {
             context.contentResolver.delete(
                 Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, id.toString()), null, null
