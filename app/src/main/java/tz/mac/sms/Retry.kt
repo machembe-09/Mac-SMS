@@ -67,7 +67,7 @@ object Retry {
 
     fun reason(code: Int) = when (code) {
         2 -> "simu iko kwenye flight mode au mtandao umezimwa"
-        4 -> "hakuna mtandao wa simu"
+        4, SmsSender.CODE_THROWN -> "hakuna mtandao wa simu"
         5 -> "simu imezuia kutuma nyingi kwa mara moja"
         in HOPELESS -> "namba au ujumbe haukubaliki"
         else -> "mtandao umekataa (angalia salio la SMS)"

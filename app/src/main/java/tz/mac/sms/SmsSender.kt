@@ -11,6 +11,9 @@ object SmsSender {
 
     const val EXTRA_MESSAGE_URI = "message_uri"
     const val EXTRA_ATTEMPT = "attempt"
+    const val CODE_THROWN = -99
+    private fun canSend(c: Context) = androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.SEND_SMS) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
     private var requestCode = 0
 
     /**
@@ -48,7 +51,11 @@ object SmsSender {
         }
         val key = savedUri?.toString() ?: ("x:" + java.util.UUID.randomUUID())
         try { dispatch(context, key, address, text, sim, qid, exp, wantReport && savedUri != null) }
-        catch (e: Exception) { Retry.forget(context, key); Retry.setType(context, key, Telephony.Sms.MESSAGE_TYPE_FAILED); throw e }
+        // Bila mtandao, baadhi ya Android (14) hurusha kosa badala ya kuleta matokeo: nalo huhesabiwa kama jaribio lililoshindikana
+        catch (e: Exception) {
+            if (e !is IllegalArgumentException && canSend(context) && Retry.result(context, key, 1, CODE_THROWN)) return
+            Retry.forget(context, key); Retry.setType(context, key, Telephony.Sms.MESSAGE_TYPE_FAILED); throw e
+        }
     }
 
     /** Jaribio jingine la ujumbe uleule (hauongezwi mpya kwenye mazungumzo). */
@@ -58,7 +65,7 @@ object SmsSender {
         val sim = if (sims.isEmpty() || sims.any { it.subId == o.sub }) o.sub.takeIf { it >= 0 } else SimHelper.preferredSim(context, sims)?.subId
         Retry.setType(context, o.k, Telephony.Sms.MESSAGE_TYPE_OUTBOX)
         try { dispatch(context, o.k, o.num, o.body, sim, o.qid, o.exp, Prefs.deliveryReports(context) && !o.k.startsWith("x:")) }
-        catch (_: Exception) { Retry.result(context, o.k, o.att + 1, 1) }
+        catch (_: Exception) { Retry.result(context, o.k, o.att + 1, CODE_THROWN) }
     }
 
     private fun dispatch(context: Context, key: String, address: String, text: String, sim: Int?, qid: String?, exp: Long, report: Boolean) {
