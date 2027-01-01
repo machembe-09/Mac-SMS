@@ -43,6 +43,8 @@
     <string name="private_add_title">Add a private number</string>
     <string name="private_add_body">All messages from this number will be hidden in Private.</string>
     <string name="move_to_private">Move to Private</string>
+    <string name="removed_partly">Some messages could not be moved and are still in Private. New messages will arrive in normal chats.</string>
+    <string name="delete_partly">The phone refused to delete some messages. The conversation is hidden until a new message arrives.</string>
     <string name="remove_from_private">Remove from Private</string>
     <string name="moved_to_private">Moved to Private</string>
     <string name="removed_from_private">Moved back to normal messages</string>
