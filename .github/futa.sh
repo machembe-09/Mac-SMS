@@ -1,6 +1,6 @@
 #!/bin/bash
 P=tz.mac.sms; SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r'); adb root; sleep 5; adb wait-for-device
-DB=/data/user_de/0/com.android.providers.telephony/databases/mmssms.db
+DB=/data/user/0/com.android.providers.telephony/databases/mmssms.db; adb shell "ls -la $DB /data/user_de/0/com.android.providers.telephony/databases/" | sed "s/^/@@ ls /"
 t() { adb logcat -c; adb shell am instrument -w -e class "$P.FutaTest#$1" $P.test/androidx.test.runner.AndroidJUnitRunner | grep -E "Error|Exception|FAIL|OK \(" | head -4 | sed 's/^/@@ /'; adb logcat -d -s MTIHANI:I | grep -o "MTIHANI *: .*" | sed "s/MTIHANI *:/@@ [$SDK $V]/"; }
 # sqlite3 haipo kwenye picha mpya za Android: hariri nje kisha rudisha
 sq() { rm -f d.db*; adb pull $DB d.db >/dev/null 2>&1; adb pull $DB-wal d.db-wal >/dev/null 2>&1; python3 - "$1" "$2" <<'PY'
